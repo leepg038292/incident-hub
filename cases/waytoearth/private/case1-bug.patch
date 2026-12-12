@@ -1,0 +1,13 @@
+diff --git a/src/main/java/com/waytoearth/service/crew/CrewStatOutboxProcessor.java b/src/main/java/com/waytoearth/service/crew/CrewStatOutboxProcessor.java
+index 27205d9..178769c 100644
+--- a/src/main/java/com/waytoearth/service/crew/CrewStatOutboxProcessor.java
++++ b/src/main/java/com/waytoearth/service/crew/CrewStatOutboxProcessor.java
+@@ -87,7 +87,7 @@ public class CrewStatOutboxProcessor {
+         }
+ 
+         BigDecimal paceSeconds = BigDecimal.valueOf(outbox.getDurationSeconds())
+-                .divide(distanceKm, 2, RoundingMode.HALF_UP);
++                .divide(distanceKm);
+ 
+         crewStatisticsService.ensureMonthlyStatistics(outbox.getCrewId(), outbox.getMonth());
+ 
