@@ -16,7 +16,7 @@
 | 접수, 중복 제거, 영향 건 조회, 상황판, 승인, 복구, 확인, 기록 초안 | 구현, 테스트 7개 |
 | 웨이투어스 연결 | 로컬에서 처음부터 끝까지 확인. 웨이투어스 쪽 API는 `feat/incident-ops-api` 브랜치(미병합) |
 | 실제 Slack 워크스페이스 | 상황판 메시지와 승인 버튼으로 복구까지 확인 (임시 터널 사용) |
-| Sentry 알림 연동 | 웹훅 수신(`/webhooks/sentry`)과 서명 확인 구현, 테스트 요청으로 확인. 실제 Sentry 계정은 확인 안 함 |
+| Sentry 알림 연동 | 실제 Sentry 계정에서 확인. 새 이슈 → 웹훅 → 조회 → Slack 승인 → 복구 → DB 반영 (로컬 환경, 터널 사용) |
 | AI 에러 요약, 원인 후보, 기록 요약 | 없음 (모델 미정) |
 | 사고 케이스 (`cases/`) | 없음 |
 | 3단계 원인 분석 | 시작 전 |
@@ -42,7 +42,9 @@ Slack 연결만 확인할 때는 `./scripts/slack-test.sh`를 실행합니다.
 
 ## Sentry 연결
 
-1. Sentry → Settings → Developer Settings에서 Internal Integration을 만듭니다. Webhook URL은 `<hub 주소>/webhooks/sentry`, Webhooks의 `issue`를 선택합니다.
+1. Sentry → Settings → Integrations → Custom Integrations에서 Internal Integration을 만듭니다. Webhook URL은 `<hub 주소>/webhooks/sentry`입니다.
+   - Permissions의 `Issue & Event`를 `Read`로 바꿉니다. 기본값 `No Access`에서는 Webhooks 체크박스가 꺼져 있고 알림이 오지 않습니다.
+   - Webhooks의 Issues에서 `Created`, `Unresolved`를 선택하고 저장합니다.
 2. Client Secret을 `SENTRY_CLIENT_SECRET`, 프로젝트 slug를 `SENTRY_PROJECT`에 넣습니다.
 3. 대상 서비스에는 `SENTRY_DSN`을 넣습니다.
 
