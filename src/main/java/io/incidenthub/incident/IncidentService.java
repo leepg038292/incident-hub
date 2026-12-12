@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.stream.Collectors;
 import java.util.function.Consumer;
 
 /**
@@ -307,6 +308,30 @@ public class IncidentService {
                 incident.slackTs = slackTs;
             }
         }));
+    }
+
+    public List<Long> unanalyzed() {
+        return incidents.unanalyzed();
+    }
+
+    /** AI 결과를 저장한다. 실패했으면 summary가 null이고, 상태는 어느 쪽이든 바꾸지 않는다. */
+    public void saveAnalysis(long id, String summary, List<String> causes) {
+        tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> {
+            incident.aiDone = true;
+            if (summary == null || summary.isBlank()) {
+                return;
+            }
+            incident.aiSummary = shorten(Masker.mask(summary), 200);
+            incident.aiCauses = shorten(causes.stream().limit(3)
+                    .map(cause -> shorten(Masker.mask(cause).replace('\n', ' '), 250))
+                    .collect(Collectors.joining("\n")), 1000);
+            incident.boardDirty = true;
+            record(incident, "ai", "원인 후보 " + Math.min(causes.size(), 3) + "개 작성(추정)");
+        }));
+    }
+
+    private static String shorten(String text, int max) {
+        return text.length() > max ? text.substring(0, max) : text;
     }
 
     public Optional<Incident> find(long id) {

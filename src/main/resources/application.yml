@@ -26,6 +26,10 @@ hub:
         contains: CrewStatOutboxProcessor
         service: waytoearth
         type: LOST
+  ai:
+    # claude-cli를 넣으면 이 컴퓨터의 Claude Code 로그인으로 요약한다. 비우면 AI 칸이 없다.
+    provider: ${HUB_AI:}
+    model: ${HUB_AI_MODEL:haiku}
   services:
     waytoearth:
       base-url: ${WAYTOEARTH_BASE_URL:http://localhost:8080/v1/admin}

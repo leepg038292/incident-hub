@@ -16,6 +16,7 @@ public record HubProperties(
         @DefaultValue("60") int maxAttempts,
         @DefaultValue Slack slack,
         @DefaultValue Sentry sentry,
+        @DefaultValue Ai ai,
         @DefaultValue Map<String, Target> services) {
 
     public record Slack(@DefaultValue("https://slack.com/api") String baseUrl,
@@ -25,6 +26,11 @@ public record HubProperties(
         public boolean enabled() {
             return botToken != null && !botToken.isBlank() && channel != null && !channel.isBlank();
         }
+    }
+
+    /** provider가 비어 있으면 AI 요약을 하지 않는다. 지금은 claude-cli만 있다. */
+    public record Ai(String provider, @DefaultValue("haiku") String model,
+                     @DefaultValue("claude") String command, @DefaultValue("60s") Duration timeout) {
     }
 
     public record Sentry(String clientSecret, @DefaultValue List<Route> routes) {

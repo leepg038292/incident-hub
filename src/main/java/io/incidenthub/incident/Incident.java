@@ -61,6 +61,14 @@ public class Incident {
     String slackTs;
     boolean boardDirty;
 
+    /** AI 요약을 시도했으면 true. 실패해도 다시 부르지 않는다. */
+    Boolean aiDone;
+    @Column(length = 300)
+    String aiSummary;
+    /** 원인 후보. 한 줄에 하나. */
+    @Column(length = 1000)
+    String aiCauses;
+
     protected Incident() {
     }
 
@@ -92,4 +100,6 @@ public class Incident {
     public String getApprovedBy() { return approvedBy; }
     public String getNote() { return note; }
     public String getSlackTs() { return slackTs; }
+    public String getAiSummary() { return aiSummary; }
+    public String getAiCauses() { return aiCauses; }
 }

@@ -24,6 +24,10 @@ public interface IncidentRepository extends JpaRepository<Incident, Long> {
             + " or (i.status = 'AWAITING_APPROVAL' and i.reassess = true)) order by i.nextRunAt limit 20")
     List<Long> due(Instant now);
 
+    @Query("select i.id from Incident i where i.aiDone is null and i.detail is not null "
+            + "and i.status <> 'RESOLVED' order by i.id limit 5")
+    List<Long> unanalyzed();
+
     @Query("select i.id from Incident i where i.boardDirty = true order by i.id limit 20")
     List<Long> dirtyBoards();
 }

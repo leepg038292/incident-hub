@@ -114,6 +114,15 @@ public class SlackBoard {
             String detail = i.getDetail().length() > 500 ? i.getDetail().substring(0, 500) : i.getDetail();
             out.append("알림 내용: ").append(escape(detail)).append('\n');
         }
+        if (i.getAiSummary() != null) {
+            out.append("AI 요약(추정): ").append(escape(i.getAiSummary())).append('\n');
+            int n = 1;
+            for (String cause : i.getAiCauses().split("\n")) {
+                if (!cause.isBlank()) {
+                    out.append("원인 후보 ").append(n++).append(": ").append(escape(cause)).append('\n');
+                }
+            }
+        }
         if (i.getApprovedBy() != null) {
             out.append("승인: ").append(escape(i.getApprovedBy())).append('\n');
         }
