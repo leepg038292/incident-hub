@@ -23,9 +23,14 @@ for _ in $(seq 60); do
     curl -s -o /dev/null http://localhost:8090/api/incidents/0 && break
     sleep 1
 done
+# Sentry를 연결했다면 시험 알림을 보내지 않고 Sentry 알림을 기다린다.
+if [ -z "${SENTRY_CLIENT_SECRET:-}" ]; then
 curl -sS -X POST http://localhost:8090/alerts \
     -H "Authorization: Bearer $HUB_ALERT_TOKEN" -H "Content-Type: application/json" \
     -d '{"service":"waytoearth","type":"LOST","dedupKey":"slack-test","message":"slack test"}'
 echo
+else
+echo "Sentry 알림을 기다립니다 (POST /webhooks/sentry)"
+fi
 echo "Slack 채널을 확인하세요. 'Slack error:' 줄이 보이면 그 줄을 알려 주세요. 끝내려면 Ctrl+C"
 wait $HUB

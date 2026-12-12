@@ -92,6 +92,14 @@ class IncidentFlowTest {
         registry.add("hub.slack.channel", () -> "C1");
         registry.add("hub.slack.signing-secret", () -> "sign-test");
         registry.add("hub.slack.approvers", () -> "UOK");
+        registry.add("hub.sentry.client-secret", () -> "sentry-test");
+        registry.add("hub.sentry.routes[0].project", () -> "waytoearth");
+        registry.add("hub.sentry.routes[0].contains", () -> "CrewStatOutboxProcessor");
+        registry.add("hub.sentry.routes[0].service", () -> "waytoearth");
+        registry.add("hub.sentry.routes[0].type", () -> "LOST");
+        registry.add("hub.sentry.routes[1].project", () -> "waytoearth");
+        registry.add("hub.sentry.routes[1].service", () -> "waytoearth");
+        registry.add("hub.sentry.routes[1].type", () -> "ERROR");
         registry.add("hub.services.waytoearth.base-url", () -> fake);
     }
 
@@ -208,6 +216,22 @@ class IncidentFlowTest {
     }
 
     @Test
+    void Sentry_이슈는_설정대로_장애가_된다() throws Exception {
+        lost.add("1");
+        String stat = "{\"action\":\"created\",\"data\":{\"issue\":{\"id\":\"77\",\"title\":\"SQLGrammarException: no table\","
+                + "\"culprit\":\"c.w.s.crew.CrewStatOutboxProcessor in recordFailure\",\"project\":{\"slug\":\"waytoearth\"}}}}";
+
+        assertThat(sentry("issue", stat, "wrong")).isEqualTo(401);
+        assertThat(sentry("issue", stat, "sentry-test")).isEqualTo(200);
+        await(() -> slack.stream().anyMatch(m -> m.contains("waytoearth / LOST") && m.contains("SQLGrammarException")));
+
+        String other = stat.replace("CrewStatOutboxProcessor", "FeedService").replace("\"77\"", "\"78\"")
+                .replace("SQLGrammarException", "NullPointerException");
+        assertThat(sentry("issue", other, "sentry-test")).isEqualTo(200);
+        await(() -> slack.stream().anyMatch(m -> m.contains("waytoearth / ERROR") && m.contains("NEEDS_HUMAN")));
+    }
+
+    @Test
     void 토큰이_없으면_알림을_받지_않는다() throws Exception {
         assertThat(send("POST", "/alerts", "nope", "{}").statusCode()).isEqualTo(401);
     }
@@ -251,6 +275,18 @@ class IncidentFlowTest {
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .header("X-Slack-Request-Timestamp", timestamp)
                 .header("X-Slack-Signature", signature)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString())
+                .statusCode();
+    }
+
+    int sentry(String resource, String body, String secret) throws Exception {
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/webhooks/sentry"))
+                .header("Content-Type", "application/json")
+                .header("Sentry-Hook-Resource", resource)
+                .header("Sentry-Hook-Signature",
+                        HexFormat.of().formatHex(mac.doFinal(body.getBytes(StandardCharsets.UTF_8))))
                 .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString())
                 .statusCode();
     }

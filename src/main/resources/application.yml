@@ -18,6 +18,14 @@ hub:
     channel: ${SLACK_CHANNEL:}
     signing-secret: ${SLACK_SIGNING_SECRET:}
     approvers: ${SLACK_APPROVERS:}
+  sentry:
+    client-secret: ${SENTRY_CLIENT_SECRET:}
+    routes:
+      # 위에서부터 처음 맞는 것만 장애로 만든다. 맞는 것이 없으면 버린다(Sentry에는 남는다).
+      - project: ${SENTRY_PROJECT:waytoearth}
+        contains: CrewStatOutboxProcessor
+        service: waytoearth
+        type: LOST
   services:
     waytoearth:
       base-url: ${WAYTOEARTH_BASE_URL:http://localhost:8080/v1/admin}
