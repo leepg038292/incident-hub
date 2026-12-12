@@ -79,8 +79,9 @@ public class Analyzer {
     private Evidence evidence(Incident incident) {
         var target = properties.services().get(incident.getService());
         return target == null
-                ? Evidence.of(null, null, null, null, log(incident), incident.getTraceId())
+                ? Evidence.of(null, null, null, null, log(incident), incident.getTraceId(), false, false)
                 : Evidence.of(target.repo(), target.ref(), incident.getRelease(), target.logFile(),
-                log(incident), incident.getTraceId());
+                log(incident), incident.getTraceId(), properties.ai() == null || properties.ai().logFlow(),
+                properties.ai() == null || properties.ai().codeGraph());
     }
 }

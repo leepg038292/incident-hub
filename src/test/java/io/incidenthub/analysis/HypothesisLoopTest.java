@@ -81,7 +81,7 @@ class HypothesisLoopTest {
     }
 
     private Evidence evidence() {
-        return Evidence.of(repo.toString(), "HEAD", null, null, "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null);
+        return Evidence.of(repo.toString(), "HEAD", null, null, "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null, true, true);
     }
 
     private Model model(AtomicBoolean failOnce, String quote) {

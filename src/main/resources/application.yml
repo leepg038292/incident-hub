@@ -35,6 +35,10 @@ hub:
     # true면 요약 뒤에 가설 검증을 돌린다. 장애 1건에 모델을 최대 max-calls번 부른다.
     analysis: ${HUB_ANALYSIS:false}
     max-calls: 12
+    # 로그를 흐름으로 정리해 근거에 넣는다. false는 비교 측정용.
+    log-flow: ${HUB_LOG_FLOW:true}
+    # 자바 소스의 호출 관계와 테이블 연결을 근거에 넣는다.
+    code-graph: ${HUB_CODE_GRAPH:true}
   services:
     waytoearth:
       base-url: ${WAYTOEARTH_BASE_URL:http://localhost:8080/v1/admin}

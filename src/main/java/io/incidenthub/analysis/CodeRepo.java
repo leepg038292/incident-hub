@@ -5,7 +5,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -43,6 +46,19 @@ final class CodeRepo {
 
     String ref() {
         return ref;
+    }
+
+    private static final Map<String, CodeGraph> GRAPHS = new ConcurrentHashMap<>();
+
+    /** 이 커밋의 자바 소스로 만든 연결 지도. 커밋마다 한 번만 만든다. */
+    CodeGraph graph() {
+        String commit = git("rev-parse", ref).strip();
+        return GRAPHS.computeIfAbsent(dir + "@" + commit, key -> {
+            Map<String, String> sources = new LinkedHashMap<>();
+            files.stream().filter(f -> f.endsWith(".java") && !f.contains("src/test/"))
+                    .forEach(f -> sources.put(f, git("show", commit + ":" + f)));
+            return CodeGraph.of(sources);
+        });
     }
 
     /** 경로 전체나 끝부분으로 파일 하나를 찾는다. 저장소 밖 경로는 목록에 없으므로 열리지 않는다. */

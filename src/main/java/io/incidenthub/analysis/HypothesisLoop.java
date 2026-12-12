@@ -42,7 +42,7 @@ public final class HypothesisLoop {
 
     private static final String QUERY_ITEM = """
             {"type":"object","additionalProperties":false,"required":["tool","arg"],"properties":{\
-            "tool":{"type":"string","enum":["search","read","history","logs"]},\
+            "tool":{"type":"string","enum":["search","read","history","logs","calls","table"]},\
             "arg":{"type":"string"},"line":{"type":"integer"}}}""";
     private static final String PLAN_SCHEMA = """
             {"type":"object","additionalProperties":false,"required":["hypotheses"],"properties":{\

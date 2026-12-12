@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -27,27 +28,48 @@ public final class Evidence {
     }
 
     private static final Pattern FRAME =
-            Pattern.compile("at ([\\w.]+)(?:\\$[\\w$]+)?\\.[\\w$<>]+\\((\\w+\\.(?:java|kt)):(\\d+)\\)");
+            Pattern.compile("at ([\\w.]+)(?:\\$[\\w$]+)?\\.([\\w$<>]+)\\((\\w+\\.(?:java|kt)):(\\d+)\\)");
 
     private final CodeRepo code;
     private final Path logFile;
     /** 알림 메시지와 스택트레이스. 로그 인용은 여기에서도 확인한다. */
     private final String incidentLog;
     private final String traceId;
+    /** true면 로그를 흐름으로 정리한다. false면 트레이스 ID가 든 마지막 40줄만 준다(비교용). */
+    private final boolean logFlow;
+    /** 코드가 로그에서 정리한 흐름. 여기서 옮긴 인용도 실재하는 근거다. */
+    private String flow = "";
 
-    private Evidence(CodeRepo code, Path logFile, String incidentLog, String traceId) {
+    private static final Pattern TRACE_ID = Pattern.compile("\\b[0-9a-f]{32}\\b");
+
+    /** true면 호출 관계와 테이블 연결을 근거에 넣고 조회할 수 있게 한다. */
+    private final boolean codeGraph;
+    /** 연결 지도에서 나온 글. 여기서 옮긴 인용도 실재하는 근거다. */
+    private final StringBuffer connections = new StringBuffer();
+
+    private Evidence(CodeRepo code, Path logFile, String incidentLog, String traceId, boolean logFlow, boolean codeGraph) {
+        this.logFlow = logFlow;
+        this.codeGraph = codeGraph;
         this.code = code;
         this.logFile = logFile;
         this.incidentLog = incidentLog;
         this.traceId = traceId;
     }
 
-    public static Evidence of(String repo, String ref, String release, String logFile, String incidentLog, String traceId) {
+    public static Evidence of(String repo, String ref, String release, String logFile, String incidentLog,
+                              String traceId, boolean logFlow,
+                              boolean codeGraph) {
+        if (traceId == null && incidentLog != null) {
+            // 알림에 로그 줄이 그대로 오면 거기서 트레이스 ID를 찾는다.
+            Matcher m = TRACE_ID.matcher(incidentLog);
+            traceId = m.find() ? m.group() : null;
+        }
         return new Evidence(
                 repo == null || repo.isBlank() ? null : CodeRepo.open(repo, ref, release),
                 logFile == null || logFile.isBlank() ? null : Path.of(logFile),
                 incidentLog == null ? "" : incidentLog,
-                traceId == null || traceId.length() < 8 ? null : traceId);
+                traceId == null || traceId.length() < 8 ? null : traceId,
+                logFlow, codeGraph);
     }
 
     boolean hasTraceId() {
@@ -57,6 +79,22 @@ public final class Evidence {
     /** 모델이 고르기 전에 코드가 모아 주는 것: 스택트레이스에 나온 코드, 그 파일의 최근 변경, 관련 로그 */
     public String initial() {
         StringBuilder out = new StringBuilder();
+        if (logFlow && logFile != null && Files.isReadable(logFile)) {
+            // 코드보다 앞에 둔다. 길이 제한에 걸려도 흐름은 남아야 한다.
+            flow = Masker.mask(LogFlow.of(logFile, traceId, incidentLog), 6000);
+            out.append(flow);
+        }
+        if (code != null && codeGraph) {
+            List<String> frames = new ArrayList<>();
+            Matcher frame = FRAME.matcher(incidentLog);
+            while (frame.find()) {
+                String owner = frame.group(1).substring(frame.group(1).lastIndexOf('.') + 1);
+                frames.add(owner + "." + frame.group(2));
+            }
+            String around = cut(code.graph().around(frames), 4000);
+            connections.append(around);
+            out.append(around);
+        }
         if (code != null) {
             out.append("[저장소 커밋 ").append(code.ref()).append("]\n");
             Set<String> seen = new LinkedHashSet<>();
@@ -64,19 +102,19 @@ public final class Evidence {
             while (frame.find() && seen.size() < 3) {
                 String pkg = frame.group(1).contains(".")
                         ? frame.group(1).substring(0, frame.group(1).lastIndexOf('.')).replace('.', '/') + "/" : "";
-                String file = code.resolve(pkg + frame.group(2));
+                String file = code.resolve(pkg + frame.group(3));
                 if (file != null && seen.add(file)) {
-                    out.append("[코드] ").append(code.read(file, Integer.parseInt(frame.group(3)), 15));
+                    out.append("[코드] ").append(code.read(file, Integer.parseInt(frame.group(4)), 15));
                 }
             }
             for (String file : seen.stream().limit(2).toList()) {
                 out.append("[최근 변경] ").append(file).append('\n').append(code.history(file)).append('\n');
             }
         }
-        if (traceId != null) {
+        if (traceId != null && !logFlow) {
             out.append("[요청 ").append(traceId).append("의 로그]\n").append(logs(traceId)).append('\n');
         }
-        return Masker.mask(out.toString(), 14000);
+        return Masker.mask(out.toString(), 20000);
     }
 
     private static final Pattern LINE_SUFFIX = Pattern.compile("^(\\S+?)[: ](\\d+)(?:-\\d+)?$");
@@ -92,9 +130,20 @@ public final class Evidence {
             case "read" -> code == null ? "(저장소 없음)" : code.read(query.arg(), query.line(), 25);
             case "history" -> code == null ? "(저장소 없음)" : code.history(query.arg());
             case "logs" -> logs(query.arg());
+            case "calls" -> connected(code == null ? "(저장소 없음)" : code.graph().calls(query.arg().strip()));
+            case "table" -> connected(code == null ? "(저장소 없음)" : code.graph().table(query.arg().strip()));
             default -> "(모르는 도구)";
         };
         return Masker.mask(result, 3000);
+    }
+
+    private String connected(String result) {
+        connections.append(result).append('\n');
+        return result;
+    }
+
+    private static String cut(String text, int max) {
+        return text.length() > max ? text.substring(0, max) : text;
     }
 
     private String logs(String text) {
@@ -126,6 +175,9 @@ public final class Evidence {
         }
         return switch (citation.source()) {
             case "code" -> {
+                if (squeeze(connections.toString()).contains(quote)) {
+                    yield true;
+                }
                 if (code == null) {
                     yield false;
                 }
@@ -136,6 +188,7 @@ public final class Evidence {
             }
             case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
             case "log" -> squeeze(Masker.mask(incidentLog, 20000)).contains(quote)
+                    || squeeze(flow).contains(quote)
                     || squeeze(logs(raw.strip())).contains(quote);
             default -> false;
         };

@@ -31,7 +31,9 @@ public record HubProperties(
     /** provider가 비어 있으면 AI 요약을 하지 않는다. 지금은 claude-cli만 있다. */
     public record Ai(String provider, @DefaultValue("haiku") String model,
                      @DefaultValue("claude") String command, @DefaultValue("60s") Duration timeout,
-                     @DefaultValue("false") boolean analysis, @DefaultValue("12") int maxCalls) {
+                     @DefaultValue("false") boolean analysis, @DefaultValue("12") int maxCalls,
+                     @DefaultValue("true") boolean logFlow,
+                     @DefaultValue("true") boolean codeGraph) {
     }
 
     /** apiToken과 org가 있으면 스택트레이스를 가져온다. */
