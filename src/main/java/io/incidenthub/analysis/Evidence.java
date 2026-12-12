@@ -79,7 +79,14 @@ public final class Evidence {
         return Masker.mask(out.toString(), 14000);
     }
 
+    private static final Pattern LINE_SUFFIX = Pattern.compile("^(\\S+?)[: ](\\d+)(?:-\\d+)?$");
+
     String run(Query query) {
+        // 경로 뒤에 줄 번호를 붙여 보내는 경우가 있다.
+        Matcher suffix = LINE_SUFFIX.matcher(query.arg().strip());
+        if ((query.tool().equals("read") || query.tool().equals("history")) && suffix.matches()) {
+            query = new Query(query.tool(), suffix.group(1), Integer.parseInt(suffix.group(2)));
+        }
         String result = switch (query.tool()) {
             case "search" -> code == null ? "(저장소 없음)" : code.search(query.arg());
             case "read" -> code == null ? "(저장소 없음)" : code.read(query.arg(), query.line(), 25);
@@ -111,7 +118,9 @@ public final class Evidence {
 
     /** 인용한 글이 실제로 그 자리에 있는지 확인한다. 추론이 맞는지는 보지 않는다. */
     boolean exists(Citation citation) {
-        String quote = squeeze(citation.quote());
+        // 모델이 diff의 +,- 기호나 조회 결과의 줄 번호를 붙여 옮기는 것은 떼고 비교한다.
+        String raw = citation.quote().strip().replaceFirst("^(\\d+[:>]|[+-])\\s", "");
+        String quote = squeeze(raw);
         if (quote.length() < 8) {
             return false;
         }
@@ -127,7 +136,7 @@ public final class Evidence {
             }
             case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
             case "log" -> squeeze(Masker.mask(incidentLog, 20000)).contains(quote)
-                    || squeeze(logs(citation.quote().strip())).contains(quote);
+                    || squeeze(logs(raw.strip())).contains(quote);
             default -> false;
         };
     }

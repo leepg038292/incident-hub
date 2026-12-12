@@ -64,6 +64,15 @@ class HypothesisLoopTest {
     }
 
     @Test
+    void diff_기호를_붙인_인용과_줄_번호가_붙은_경로를_받아들인다() {
+        Evidence evidence = evidence();
+
+        assertThat(evidence.exists(new Evidence.Citation("diff", "Stat.java", 0, "+  Object avg() { return sum.divide(distance); }"))).isTrue();
+        assertThat(evidence.exists(new Evidence.Citation("code", "Stat.java", 3, "3: Object avg() { return sum.divide(distance); }"))).isTrue();
+        assertThat(evidence.run(new Evidence.Query("read", "Stat.java 2-3", 0))).contains("3:   Object avg()");
+    }
+
+    @Test
     void 호출_상한을_넘지_않는다() {
         var result = new HypothesisLoop(model(new AtomicBoolean(), "return sum.divide(distance);"), 4)
                 .analyze("ArithmeticException", evidence());
