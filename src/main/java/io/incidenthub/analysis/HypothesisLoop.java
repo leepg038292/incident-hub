@@ -81,6 +81,8 @@ public final class HypothesisLoop {
             for (Finding f : findings) {
                 out.append('[').append(f.grade()).append("] ").append(cut(f.claim(), 150)).append('\n');
                 if (f.grade() == Grade.반박) {
+                    // 왜 지웠는지 보여야 잘못 반박한 것을 사람이 잡을 수 있다.
+                    out.append("  ").append(cut(f.reason(), 200)).append('\n');
                     continue;
                 }
                 out.append("  ").append(cut(f.reason(), 200)).append('\n');
