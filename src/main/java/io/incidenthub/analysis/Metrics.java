@@ -40,7 +40,9 @@ final class Metrics {
         }
         RestClient client = RestClient.create();
         StringBuilder out = new StringBuilder("[지표 — 알림 시각 ").append(TIME.format(alertAt))
-                .append(" 기준. 평소는 최근 5분을 뺀 앞 25분의 중앙값]\n");
+                .append(" 기준. 평소는 최근 5분을 뺀 앞 25분의 중앙값]\n")
+                .append("('부터 올라'의 시각은 평균 구간과 15초 간격 때문에 실제 시작보다 1분쯤 늦을 수 있다. "
+                        + "로그의 첫 에러와 1분 안쪽 차이로는 어느 쪽이 먼저인지 판단하지 않는다)\n");
         config.queries().forEach((key, query) -> {
             String line;
             try {
