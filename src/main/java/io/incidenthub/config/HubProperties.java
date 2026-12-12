@@ -49,7 +49,16 @@ public record HubProperties(
     public record Target(String baseUrl, String token,
                          @DefaultValue("true") boolean recoverable,
                          @DefaultValue Map<String, IncidentType> types,
-                         String repo, @DefaultValue("HEAD") String ref, String logFile) {
+                         String repo, @DefaultValue("HEAD") String ref, String logFile,
+                         Metrics metrics) {
+    }
+
+    /** url이 비어 있으면 지표를 보지 않는다. queries의 식은 서비스마다 다르므로 설정에 둔다. */
+    public record Metrics(String url, Map<String, Query> queries) {
+    }
+
+    /** minChange보다 작게 움직인 것은 변화로 보지 않는다. */
+    public record Query(String name, String expr, @DefaultValue("1") double minChange) {
     }
 
     public record IncidentType(@DefaultValue List<String> conditions,

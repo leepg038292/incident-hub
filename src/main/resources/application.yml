@@ -46,6 +46,16 @@ hub:
       # 원인 분석에 쓸 대상 서비스의 git 저장소와 로그 파일 (읽기만 한다). 비우면 쓰지 않는다.
       repo: ${WAYTOEARTH_REPO:}
       log-file: ${WAYTOEARTH_LOG:}
+      metrics:
+        # 비우면 지표를 보지 않는다. 식은 Spring Boot의 기본 지표 이름이다.
+        url: ${WAYTOEARTH_PROMETHEUS:}
+        queries:
+          requests: {name: 초당 HTTP 요청 수, expr: 'sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[1m]))', min-change: 1}
+          errors5xx: {name: HTTP 5xx 비율, expr: 'sum(rate(http_server_requests_seconds_count{status=~"5.."}[1m])) / sum(rate(http_server_requests_seconds_count[1m]))', min-change: 0.05}
+          latency: {name: 평균 응답 시간(초), expr: 'sum(rate(http_server_requests_seconds_sum{uri!~"/actuator.*"}[1m])) / sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[1m]))', min-change: 0.3}
+          dbActive: {name: 사용 중인 DB 연결, expr: 'sum(hikaricp_connections_active)', min-change: 2}
+          dbPending: {name: DB 연결을 기다리는 요청, expr: 'sum(hikaricp_connections_pending)', min-change: 1}
+          errorLogs: {name: 초당 에러 로그, expr: 'sum(rate(logback_events_total{level="error"}[1m]))', min-change: 0.05}
       types:
         LOST:
           conditions: [from, to]
