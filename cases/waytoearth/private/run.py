@@ -105,7 +105,7 @@ def start_server(log, sentry):
 
 
 def build():
-    subprocess.run(['./gradlew', 'bootJar', '-q'], cwd=WTE, env=ENV, check=True)
+    subprocess.run(['bash', './gradlew', 'bootJar', '-q'], cwd=WTE, env=ENV, check=True)
 
 
 # ---- 데이터 ----
