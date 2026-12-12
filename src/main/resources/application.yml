@@ -1,0 +1,28 @@
+server:
+  port: ${PORT:8090}
+
+spring:
+  datasource:
+    url: ${HUB_DB_URL:jdbc:h2:file:./data/incident-hub}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+hub:
+  # 토큰이 비어 있으면 해당 API는 모두 거절한다.
+  alert-token: ${HUB_ALERT_TOKEN:}
+  admin-token: ${HUB_ADMIN_TOKEN:}
+  slack:
+    bot-token: ${SLACK_BOT_TOKEN:}
+    channel: ${SLACK_CHANNEL:}
+    signing-secret: ${SLACK_SIGNING_SECRET:}
+    approvers: ${SLACK_APPROVERS:}
+  services:
+    waytoearth:
+      base-url: ${WAYTOEARTH_BASE_URL:http://localhost:8080/v1/admin}
+      token: ${WAYTOEARTH_TOKEN:}
+      types:
+        LOST:
+          conditions: [from, to]
+          lookback: 1h
