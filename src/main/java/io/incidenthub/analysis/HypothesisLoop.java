@@ -36,6 +36,8 @@ import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
  */
 public final class HypothesisLoop {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(HypothesisLoop.class);
+
     private static final int MAX_ROUNDS = 3;
 
     private static final String QUERY_ITEM = """
@@ -206,6 +208,7 @@ public final class HypothesisLoop {
             }
             StringBuilder found = new StringBuilder(h.evidence());
             for (Query q : h.queries()) {
+                log.info("조회 {} {}:{}", q.tool(), q.arg(), q.line());
                 found.append("\n[").append(q.tool()).append(' ').append(q.arg())
                         .append(q.line() > 0 ? ":" + q.line() : "").append("]\n").append(evidence.run(q)).append('\n');
             }
@@ -242,6 +245,7 @@ public final class HypothesisLoop {
                 grade = Grade.반박;
             } else if (h.verdict().equals("SUPPORTED")) {
                 if (h.citations().isEmpty() || !h.citations().stream().allMatch(evidence::exists)) {
+                    h.citations().stream().filter(c -> !evidence.exists(c)).forEach(c -> log.info("확인 못 한 인용 {}", c));
                     reason = "인용한 근거를 확인하지 못함";
                 } else {
                     boolean onlyLog = h.citations().stream().allMatch(c -> c.source().equals("log"));
