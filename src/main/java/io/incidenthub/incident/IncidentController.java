@@ -39,6 +39,8 @@ public class IncidentController {
         out.put("affectedIds", ids);
         out.put("snapshotVersion", i.getSnapshotVersion());
         out.put("note", i.getNote());
+        out.put("aiSummary", i.getAiSummary());
+        out.put("aiCauses", i.getAiCauses());
         return out;
     }
 
