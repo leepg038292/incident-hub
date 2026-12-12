@@ -29,6 +29,8 @@ public class SlackBoard {
     private final HubProperties properties;
     private final JsonMapper jsonMapper;
     private final RestClient restClient;
+    /** 마지막으로 보낸 내용. 같으면 다시 보내지 않는다. 재시작하면 한 번 더 보낼 뿐이다. */
+    private final Map<Long, String> lastSent = new HashMap<>();
 
     public SlackBoard(IncidentRepository incidents, IncidentService service, HubProperties properties,
                       JsonMapper jsonMapper) {
@@ -68,11 +70,15 @@ public class SlackBoard {
         if (update) {
             body.put("ts", incident.getSlackTs());
         }
+        String json = jsonMapper.writeValueAsString(body);
+        if (update && json.equals(lastSent.get(incident.getId()))) {
+            return;
+        }
         String response = restClient.post()
                 .uri(properties.slack().baseUrl() + (update ? "/chat.update" : "/chat.postMessage"))
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + properties.slack().botToken())
                 .header(HttpHeaders.CONTENT_TYPE, "application/json; charset=utf-8")
-                .body(jsonMapper.writeValueAsString(body))
+                .body(json)
                 .retrieve()
                 .body(String.class);
         JsonNode result = jsonMapper.readTree(response);
@@ -80,8 +86,12 @@ public class SlackBoard {
             throw new IllegalStateException("Slack error: " + result.path("error").asString("unknown"));
         }
         if (!update) {
-            service.markBoard(incident.getId(), null, result.path("ts").asString());
+            String ts = result.path("ts").asString();
+            service.markBoard(incident.getId(), null, ts);
+            body.put("ts", ts);
+            json = jsonMapper.writeValueAsString(body);
         }
+        lastSent.put(incident.getId(), json);
     }
 
     String text(Incident i) {

@@ -180,6 +180,14 @@ class IncidentFlowTest {
         await(() -> status(id).equals("ASSESSING"));
         assertThat(incident(id).path("affectedCount").isNull()).isTrue();
 
+        // 내용이 같은 재시도는 Slack에 다시 보내지 않는다
+        String mine = "*장애 #" + id + "*";
+        await(() -> slack.stream().anyMatch(m -> m.contains(mine) && m.contains("ASSESSING")));
+        Thread.sleep(300);
+        long sent = slack.stream().filter(m -> m.contains(mine)).count();
+        Thread.sleep(600);
+        assertThat(slack.stream().filter(m -> m.contains(mine)).count()).isEqualTo(sent);
+
         lost.add("9");
         unknown = false;
         await(() -> status(id).equals("AWAITING_APPROVAL"));

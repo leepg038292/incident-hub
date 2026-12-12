@@ -1,35 +1,54 @@
 # incident-hub
 
 장애가 났을 때 영향 건 파악, 상황 공유, 복구 확인을 돕는 공용 레포입니다.
-**현재는 설계 단계이며 동작하는 코드는 없습니다.**
 
 ## 흐름
 
-감지 → 접수(중복 제거) → 영향 건 조회 → Slack 상황판 → 사람이 완화 결정 → 승인 후 복구 → 재확인 → 기록
-(3단계에서 가설 검증 원인 분석을 상황판에 추가)
+알림 접수(중복 제거) → 영향 건 조회 → Slack 상황판 → 사람이 원인을 멈춤 → 승인 후 복구 → 재확인 → 기록
 
-설계는 [docs/pipeline-design.md](docs/pipeline-design.md)에 있습니다.
-
-## 역할 분담
-
-| 이 레포 | 대상 서비스 |
-|---|---|
-| 알림 접수, 중복 제거, 큐 | 영향 건 조회 |
-| Slack 상황판, 승인 | 재처리 실행 |
-| 원인 분석 도구 연결 | 결과 대조 |
-
+설계는 [docs/pipeline-design.md](docs/pipeline-design.md), 대상 서비스와의 연결 규약은 [docs/service-api.md](docs/service-api.md)에 있습니다.
 이 레포는 대상 서비스의 테이블이나 Redis 키를 알지 않습니다.
-연결 규약은 [docs/service-api.md](docs/service-api.md)에 있습니다.
 
-## 만드는 순서
+## 현재 상태
 
-0. 연결 규약, 예제 서비스 2개, 사고 케이스 3개 (`cases/`)
-1. 알림 접수, 영향 건 조회, Slack 상황판, AI 에러 요약과 원인 후보 (1회 호출)
-2. 승인 후 복구, 결과 확인, AI 상황 요약과 장애 기록 초안
-3. 가설 검증 원인 분석 (2단계 완료 후 시작)
+| 항목 | 상태 |
+|---|---|
+| 접수, 중복 제거, 영향 건 조회, 상황판, 승인, 복구, 확인, 기록 초안 | 구현, 테스트 5개 |
+| 웨이투어스 연결 | 로컬에서 처음부터 끝까지 확인. 웨이투어스 쪽 API는 `feat/incident-ops-api` 브랜치(미병합) |
+| 실제 Slack 워크스페이스 | 확인 안 함 (가짜 서버로 확인) |
+| Sentry 알림 연동 | 없음. 지금은 `POST /alerts`를 직접 호출 |
+| AI 에러 요약, 원인 후보, 기록 요약 | 없음 (모델 미정) |
+| 사고 케이스 (`cases/`) | 없음 |
+| 3단계 원인 분석 | 시작 전 |
 
-캠페인 서비스는 2단계까지 예제로 만든 뒤 연결합니다.
+## 실행
 
-## 기술
+Java 21이 필요합니다.
 
-Java + Spring Boot, AI 호출은 Spring AI. 3단계는 LangGraph4j (예제로 확인 후 확정).
+    HUB_ALERT_TOKEN=... HUB_ADMIN_TOKEN=... WAYTOEARTH_TOKEN=... ./gradlew bootRun
+
+| 환경 변수 | 용도 |
+|---|---|
+| `HUB_ALERT_TOKEN` | 알림을 보내는 쪽의 토큰 |
+| `HUB_ADMIN_TOKEN` | 관리 API 토큰 |
+| `WAYTOEARTH_BASE_URL`, `WAYTOEARTH_TOKEN` | 대상 서비스 주소(기본 `http://localhost:8080/v1/admin`)와 토큰 |
+| `SLACK_BOT_TOKEN`, `SLACK_CHANNEL` | 없으면 Slack 전송을 하지 않음 |
+| `SLACK_SIGNING_SECRET`, `SLACK_APPROVERS` | 승인 버튼 확인, 승인할 수 있는 Slack 사용자 ID |
+| `HUB_DB_URL` | 기본은 `./data`의 H2 파일 |
+
+Slack 앱의 Interactivity 요청 주소는 `/slack/interactions`입니다.
+
+## API
+
+    POST /alerts                    {"service":"waytoearth","type":"LOST","dedupKey":"crew-stat","message":"..."}
+    GET  /api/incidents/{id}
+    POST /api/incidents/{id}/approve?snapshotVersion=1
+    POST /api/incidents/{id}/close
+    GET  /api/incidents/{id}/report
+
+모두 `Authorization: Bearer <토큰>`이 필요합니다.
+`from`, `to` 조건은 알림이 주지 않으면 첫 알림 1시간 전부터 마지막 알림까지로 채웁니다.
+
+## 서비스 추가
+
+`application.yml`의 `hub.services`에 주소, 장애 유형, 조회 조건을 적고, 서비스는 규약의 API를 구현합니다.
