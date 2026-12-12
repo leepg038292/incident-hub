@@ -1,0 +1,7 @@
+ERROR CrewStatOutboxProcessor : 크루 통계 반영 최종 실패 (5회 시도, outboxId=18): JDBC exception executing SQL [INSERT INTO crew_statistics ... ON DUPLICATE KEY UPDATE id = id]
+org.springframework.dao.InvalidDataAccessResourceUsageException: JDBC exception executing SQL
+	at com.waytoearth.service.crew.CrewStatisticsServiceImpl.ensureMonthlyStatistics(CrewStatisticsServiceImpl.java:56)
+	at com.waytoearth.service.crew.CrewStatOutboxProcessor.applyToStatistics(CrewStatOutboxProcessor.java:92)
+	at com.waytoearth.service.crew.CrewStatOutboxProcessor.processOne(CrewStatOutboxProcessor.java:54)
+	at com.waytoearth.service.crew.CrewStatOutboxSweepJob.sweep(CrewStatOutboxSweepJob.java:48)
+Caused by: java.sql.SQLSyntaxErrorException: UPDATE command denied to user 'wte'@'192.168.65.1' for table `wte`.`crew_statistics`

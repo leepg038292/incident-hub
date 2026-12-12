@@ -1,0 +1,5 @@
+ERROR CrewStatOutboxProcessor : 크루 통계 반영 최종 실패 (5회 시도, outboxId=11): Non-terminating decimal expansion; no exact representable decimal result.
+java.lang.ArithmeticException: Non-terminating decimal expansion; no exact representable decimal result.
+	at com.waytoearth.service.crew.CrewStatOutboxProcessor.applyToStatistics(CrewStatOutboxProcessor.java:90)
+	at com.waytoearth.service.crew.CrewStatOutboxProcessor.processOne(CrewStatOutboxProcessor.java:54)
+	at com.waytoearth.service.crew.CrewStatOutboxSweepJob.sweep(CrewStatOutboxSweepJob.java:48)

@@ -1,0 +1,7 @@
+ERROR CrewStatOutboxProcessor : 크루 통계 반영 최종 실패 (5회 시도, outboxId=16): 크루를 찾을 수 없습니다. crewId: 4
+java.lang.RuntimeException: 크루를 찾을 수 없습니다. crewId: 4
+	at com.waytoearth.service.crew.CrewStatisticsServiceImpl.getCrewEntity(CrewStatisticsServiceImpl.java:165)
+	at com.waytoearth.service.crew.CrewStatisticsServiceImpl.ensureMonthlyStatistics(CrewStatisticsServiceImpl.java:47)
+	at com.waytoearth.service.crew.CrewStatOutboxProcessor.applyToStatistics(CrewStatOutboxProcessor.java:92)
+	at com.waytoearth.service.crew.CrewStatOutboxProcessor.processOne(CrewStatOutboxProcessor.java:54)
+	at com.waytoearth.service.crew.CrewStatOutboxSweepJob.sweep(CrewStatOutboxSweepJob.java:48)
