@@ -2,9 +2,12 @@
 
 사용: python3 compare.py --hub <incident-hub 폴더> --results <run.py 결과 폴더> --repo1 <버그 커밋 저장소> \
         --repo <대상 저장소> --out <출력 폴더> [--cases 123] [--configs ABC] [--runs 3]
-A: 트레이스 ID가 든 마지막 40줄만 (이전 방식), B: A + 로그 흐름, C: B + 코드 연결
+A: 트레이스 ID가 든 마지막 40줄만 (이전 방식), B: A + 로그 흐름, C: B + 코드 연결, M: C + 지표
+지표 사고(surge, lock)는 record.py가 저장한 폴더를 --results로 주고 --cases surge,lock --configs CM.
+저장해 둔 Prometheus 값은 이 스크립트가 흉내 서버로 다시 내준다.
 """
-import argparse, json, os, re, secrets, signal, subprocess, time, urllib.error, urllib.request
+import argparse, gzip, http.server, json, os, re, secrets, signal, subprocess, threading, time
+import urllib.error, urllib.parse, urllib.request
 
 p = argparse.ArgumentParser()
 for name in ('hub', 'results', 'repo1', 'repo', 'out'):
@@ -15,7 +18,7 @@ p.add_argument('--runs', type=int, default=3)
 args = p.parse_args()
 OUT = os.path.expanduser(args.out)
 os.makedirs(OUT, exist_ok=True)
-CONFIGS = {'A': ('false', 'false'), 'B': ('true', 'false'), 'C': ('true', 'true')}
+CONFIGS = {'A': ('false', 'false'), 'B': ('true', 'false'), 'C': ('true', 'true'), 'M': ('true', 'true')}
 ENTRY = re.compile(r'^-?\d\d:\d\d:\d\d')
 
 
@@ -37,12 +40,63 @@ def log_until_alert(case):
     return path
 
 
+def recorded(name):
+    path = os.path.join(os.path.expanduser(args.results), name)
+    if os.path.exists(path):
+        return open(path, errors='replace').read()
+    return gzip.open(path + '.gz', 'rt', errors='replace').read()
+
+
+def shifted(text, alert_at):
+    """녹화한 로그의 시각을 지금 알림이 온 것처럼 옮긴다. 안 옮기면 지표의 시각과 어긋난다.
+    녹화한 곳과 분석하는 곳의 시간대가 같아야 한다(둘 다 KST)."""
+    sod = lambda t: t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec
+    delta = sod(time.localtime()) - sod(time.localtime(alert_at))
+
+    def move(m):
+        t = (int(m[2]) * 3600 + int(m[3]) * 60 + int(m[4]) + delta) % 86400
+        return f'{m[1]}{t // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}'
+
+    return re.sub(r'(?m)^(-?)(\d\d):(\d\d):(\d\d)', move, text)
+
+
+class Replay(http.server.BaseHTTPRequestHandler):
+    """저장한 query_range 결과를 요청한 끝 시각에 맞춰 옮겨 내준다."""
+    record = None
+
+    def do_GET(self):
+        q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        start, end = float(q['start'][0]), float(q['end'][0])
+        move = end - self.record['alertAt']
+        series = [{'metric': one['metric'],
+                   'values': [[t + move, v] for t, v in one['values'] if start <= t + move <= end]}
+                  for one in self.record['series'][q['query'][0]]]
+        body = json.dumps({'status': 'success', 'data': {'resultType': 'matrix', 'result': series}}).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *a):
+        pass
+
+
+replay = http.server.ThreadingHTTPServer(('127.0.0.1', 8092), Replay)
+threading.Thread(target=replay.serve_forever, daemon=True).start()
+
 results_file = os.path.join(OUT, 'results.json')
 results = json.load(open(results_file)) if os.path.exists(results_file) else []
 
-for case in args.cases:
-    log = log_until_alert(case)
-    message = open(os.path.join(os.path.expanduser(args.results), f'case{case}-log.txt')).read()[:7500]
+for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')):
+    record = None
+    if case.isdigit():
+        log = log_until_alert(case)
+        message = recorded(f'case{case}-log.txt')[:7500]
+    else:
+        record = Replay.record = json.loads(recorded(f'{case}-metrics.json'))
+        raw_log, raw_message = recorded(f'{case}-until-alert.log'), recorded(f'{case}-log.txt')[:7500]
+        log, message = os.path.join(OUT, f'{case}-shifted.log'), raw_message
     repo = os.path.expanduser(args.repo1 if case == '1' else args.repo)
     for config in args.configs:
         flow, graph = CONFIGS[config]
@@ -52,6 +106,8 @@ for case in args.cases:
         env.update(PORT='8091', HUB_AI='claude-cli', HUB_ANALYSIS='true', HUB_ALERT_TOKEN=a, HUB_ADMIN_TOKEN=b,
                    HUB_DB_URL='jdbc:h2:mem:compare', HUB_LOG_FLOW=flow, HUB_CODE_GRAPH=graph,
                    WAYTOEARTH_REPO=repo, WAYTOEARTH_LOG=log)
+        if config == 'M':
+            env['WAYTOEARTH_PROMETHEUS'] = 'http://127.0.0.1:8092'
         hub = os.path.expanduser(args.hub)
         hublog = os.path.join(OUT, f'hub-{case}{config}.log')
         proc = subprocess.Popen(['java', '-jar', hub + '/build/libs/incident-hub-0.1.0-SNAPSHOT.jar'], cwd=hub,
@@ -75,6 +131,9 @@ for case in args.cases:
                     pass
             for run in range(1, args.runs + 1):
                 start = time.time()
+                if record:
+                    open(log, 'w').write(shifted(raw_log, record['alertAt']))
+                    message = shifted(raw_message, record['alertAt'])
                 i = call('/alerts', a, {'service': 'waytoearth', 'type': 'AITEST', 'dedupKey': f'run{run}',
                                         'message': message})['incidentId']
                 v = {}
