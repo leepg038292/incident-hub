@@ -72,6 +72,10 @@ public final class Evidence {
                 logFlow, codeGraph);
     }
 
+    boolean codeGraph() {
+        return codeGraph;
+    }
+
     boolean hasTraceId() {
         return traceId != null;
     }

@@ -117,6 +117,8 @@ public final class HypothesisLoop {
 
     private final Model model;
     private final int maxCalls;
+    /** 끄면 코드 연결 도구(calls, table)를 모델에게 알리지 않는다. */
+    private boolean codeGraph = true;
 
     public HypothesisLoop(Model model, int maxCalls) {
         this.model = model;
@@ -124,6 +126,7 @@ public final class HypothesisLoop {
     }
 
     public Result analyze(String incident, Evidence evidence) {
+        codeGraph = evidence.codeGraph();
         AtomicInteger calls = new AtomicInteger();
         AtomicLong input = new AtomicLong();
         AtomicLong output = new AtomicLong();
@@ -171,7 +174,13 @@ public final class HypothesisLoop {
             calls.decrementAndGet();
             throw new IllegalStateException("호출 상한 " + maxCalls + "번에 도달");
         }
-        var reply = model.ask(prompt(step), text, schema);
+        String system = prompt(step);
+        if (!codeGraph) {
+            system = system.lines().filter(line -> !line.contains("calls:") && !line.contains("table:")
+                    && !line.contains("[코드 연결]")).collect(java.util.stream.Collectors.joining("\n"));
+            schema = schema.replace(",\"calls\",\"table\"", "");
+        }
+        var reply = model.ask(system, text, schema);
         input.addAndGet(reply.inputTokens());
         output.addAndGet(reply.outputTokens());
         return reply.body();
