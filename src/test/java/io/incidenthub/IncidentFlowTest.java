@@ -194,6 +194,20 @@ class IncidentFlowTest {
     }
 
     @Test
+    void 서명은_받은_본문_그대로_확인한다() throws Exception {
+        lost.add("1");
+        long id = alert("raw-body");
+        await(() -> status(id).equals("AWAITING_APPROVAL"));
+        // Slack은 *를 %2A로 보낸다. Java의 URLEncoder와 다른 인코딩이다.
+        String payload = "{\"type\":\"block_actions\",\"message\":{\"text\":\"*bold*\"},\"user\":{\"id\":\"UOK\"},"
+                + "\"actions\":[{\"action_id\":\"approve_recover\",\"value\":\"" + id + ":1\"}]}";
+        String body = "payload=" + URLEncoder.encode(payload, StandardCharsets.UTF_8).replace("*", "%2A");
+
+        assertThat(post(body, "sign-test")).isEqualTo(200);
+        await(() -> status(id).equals("RESOLVED"));
+    }
+
+    @Test
     void 토큰이_없으면_알림을_받지_않는다() throws Exception {
         assertThat(send("POST", "/alerts", "nope", "{}").statusCode()).isEqualTo(401);
     }
@@ -224,7 +238,10 @@ class IncidentFlowTest {
     int click(String user, String value, String secret) throws Exception {
         String payload = JSON.writeValueAsString(Map.of("type", "block_actions", "user", Map.of("id", user),
                 "actions", List.of(Map.of("action_id", "approve_recover", "value", value))));
-        String body = "payload=" + URLEncoder.encode(payload, StandardCharsets.UTF_8);
+        return post("payload=" + URLEncoder.encode(payload, StandardCharsets.UTF_8), secret);
+    }
+
+    int post(String body, String secret) throws Exception {
         String timestamp = String.valueOf(Instant.now().getEpochSecond());
         Mac mac = Mac.getInstance("HmacSHA256");
         mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
