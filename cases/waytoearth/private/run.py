@@ -117,8 +117,9 @@ def new_crew():
     sql("insert into users(created_at,updated_at,is_onboarding_completed,is_pace_coach_enabled,kakao_id,role) "
         f"values({n},0,0,{kakao},'USER')")
     user = int(sql(f'select user_id from users where kakao_id={kakao}'))
-    sql("insert into crews(created_at,updated_at,current_members,max_members,name,owner_id) "
-        f"values({n},1,10,'case-{kakao}',{user})")
+    # version을 비우면 Spring Data가 새 객체로 보고 삭제를 건너뛴다.
+    sql("insert into crews(created_at,updated_at,current_members,max_members,name,owner_id,version) "
+        f"values({n},1,10,'case-{kakao}',{user},0)")
     crew = int(sql(f"select id from crews where name='case-{kakao}'"))
     sql("insert into crew_members(created_at,updated_at,joined_at,role,crew_id,user_id) "
         f"values({n},NOW(6),'OWNER',{crew},{user})")
@@ -212,6 +213,8 @@ def case2():
     finally:
         sql('rename table crew_statistics_off to crew_statistics')
     call('DELETE', f'/v1/crews/{crew}', jwt(user, 'USER'))  # 반영이 밀린 사이에 크루 삭제
+    if sql(f'select count(*) from crews where id={crew}') != '0':
+        raise SystemExit('크루가 삭제되지 않았습니다.')
     wait_done()
     rows = failed_rows()
     ok = len(rows) == 2 and all(r[1] == str(crew) for r in rows)
