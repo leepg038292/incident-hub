@@ -16,7 +16,9 @@ p.add_argument('--cases', default='123')
 p.add_argument('--configs', default='ABC')
 p.add_argument('--runs', type=int, default=3)
 args = p.parse_args()
-OUT = os.path.expanduser(args.out)
+for name in ('hub', 'results', 'repo1', 'repo', 'out'):  # 허브는 다른 폴더에서 실행되므로 절대 경로로 넘긴다
+    setattr(args, name, os.path.abspath(os.path.expanduser(getattr(args, name))))
+OUT = args.out
 os.makedirs(OUT, exist_ok=True)
 CONFIGS = {'A': ('false', 'false'), 'B': ('true', 'false'), 'C': ('true', 'true'), 'M': ('true', 'true')}
 ENTRY = re.compile(r'^-?\d\d:\d\d:\d\d')
