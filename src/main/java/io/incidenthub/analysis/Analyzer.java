@@ -66,6 +66,9 @@ public class Analyzer {
             incidents.saveConclusion(incident.getId(), "[미확정] 분석을 끝내지 못함", "원인 분석 실패");
         }
         run.finishedAt = Instant.now();
+        log.info("원인 분석 incidentId={} failed={} rounds={} calls={} inputTokens={} outputTokens={} seconds={}",
+                incident.getId(), run.failed, run.rounds, run.calls, run.inputTokens, run.outputTokens,
+                java.time.Duration.between(run.startedAt, run.finishedAt).toSeconds());
         runs.save(run);
     }
 
