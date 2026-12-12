@@ -61,6 +61,18 @@ public class Incident {
     String slackTs;
     boolean boardDirty;
 
+    String sentryIssueId;
+    /** Sentry에서 가져온 스택트레이스 */
+    @Column(length = 8000)
+    String trace;
+    /** 대상 서비스가 남긴 요청 추적 ID */
+    String traceId;
+    /** 장애가 난 서버의 커밋 (Sentry release) */
+    String releaseSha;
+    /** 원인 분석 결과. 상황판에 그대로 붙인다. */
+    @Column(length = 3000)
+    String analysis;
+
     /** AI 요약을 시도했으면 true. 실패해도 다시 부르지 않는다. */
     Boolean aiDone;
     @Column(length = 300)
@@ -100,6 +112,11 @@ public class Incident {
     public String getApprovedBy() { return approvedBy; }
     public String getNote() { return note; }
     public String getSlackTs() { return slackTs; }
+    public String getSentryIssueId() { return sentryIssueId; }
+    public String getTrace() { return trace; }
+    public String getTraceId() { return traceId; }
+    public String getRelease() { return releaseSha; }
+    public String getAnalysis() { return analysis; }
     public String getAiSummary() { return aiSummary; }
     public String getAiCauses() { return aiCauses; }
 }

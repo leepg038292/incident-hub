@@ -1,0 +1,273 @@
+package io.incidenthub.analysis;
+
+import io.incidenthub.ai.Model;
+import io.incidenthub.analysis.Evidence.Citation;
+import io.incidenthub.analysis.Evidence.Query;
+import org.bsc.langgraph4j.CompileConfig;
+import org.bsc.langgraph4j.GraphInput;
+import org.bsc.langgraph4j.RunnableConfig;
+import org.bsc.langgraph4j.StateGraph;
+import org.bsc.langgraph4j.checkpoint.MemorySaver;
+import org.bsc.langgraph4j.state.AgentState;
+import tools.jackson.databind.JsonNode;
+
+import java.io.IOException;
+import java.io.Serializable;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+
+import static org.bsc.langgraph4j.StateGraph.END;
+import static org.bsc.langgraph4j.StateGraph.START;
+import static org.bsc.langgraph4j.action.AsyncEdgeAction.edge_async;
+import static org.bsc.langgraph4j.action.AsyncNodeAction.node_async;
+
+/**
+ * 가설 생성 → 증거 조회 → 판정 → (근거가 부족하면 다시 조회, 최대 2번) → 결론.
+ * 조회는 코드가 하고, 모델은 무엇을 볼지 고르고 판정만 한다. 장애 상태와 복구 대상은 건드리지 않는다.
+ */
+public final class HypothesisLoop {
+
+    private static final int MAX_ROUNDS = 3;
+
+    private static final String QUERY_ITEM = """
+            {"type":"object","additionalProperties":false,"required":["tool","arg"],"properties":{\
+            "tool":{"type":"string","enum":["search","read","history","logs"]},\
+            "arg":{"type":"string"},"line":{"type":"integer"}}}""";
+    private static final String PLAN_SCHEMA = """
+            {"type":"object","additionalProperties":false,"required":["hypotheses"],"properties":{\
+            "hypotheses":{"type":"array","minItems":2,"maxItems":3,"items":{"type":"object",\
+            "additionalProperties":false,"required":["claim","refute_if","queries"],"properties":{\
+            "claim":{"type":"string"},"refute_if":{"type":"string"},\
+            "queries":{"type":"array","minItems":1,"maxItems":3,"items":%s}}}}}}""".formatted(QUERY_ITEM);
+    private static final String JUDGE_SCHEMA = """
+            {"type":"object","additionalProperties":false,"required":["verdict","reason","citations","next_queries"],\
+            "properties":{"verdict":{"type":"string","enum":["SUPPORTED","REFUTED","INSUFFICIENT"]},\
+            "reason":{"type":"string"},\
+            "citations":{"type":"array","maxItems":3,"items":{"type":"object","additionalProperties":false,\
+            "required":["source","path","line","quote"],"properties":{\
+            "source":{"type":"string","enum":["code","diff","log"]},"path":{"type":"string"},\
+            "line":{"type":"integer"},"quote":{"type":"string"}}}},\
+            "next_queries":{"type":"array","maxItems":3,"items":%s}}}""".formatted(QUERY_ITEM);
+
+    public enum Grade { 확정, 추정, 반박, 미확정 }
+
+    public record Hypothesis(String claim, String refuteIf, ArrayList<Query> queries, String evidence,
+                             String verdict, String reason, ArrayList<Citation> citations) implements Serializable {
+
+        boolean open() {
+            return verdict.equals("INSUFFICIENT") && !queries.isEmpty();
+        }
+    }
+
+    public record Finding(Grade grade, String claim, String refuteIf, String reason, List<Citation> citations) {
+    }
+
+    public record Result(List<Finding> findings, int rounds, int calls, long inputTokens, long outputTokens) {
+
+        /** 상황판에 붙일 글. 반박된 가설도 남겨서 무엇을 지웠는지 보이게 한다. */
+        public String text() {
+            StringBuilder out = new StringBuilder();
+            for (Finding f : findings) {
+                out.append('[').append(f.grade()).append("] ").append(cut(f.claim(), 150)).append('\n');
+                if (f.grade() == Grade.반박) {
+                    continue;
+                }
+                out.append("  ").append(cut(f.reason(), 200)).append('\n');
+                for (Citation c : f.citations()) {
+                    out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.path()
+                                    + (c.line() > 0 ? ":" + c.line() : " 변경 내역"))
+                            .append(" `").append(cut(c.quote().strip(), 100)).append("`\n");
+                }
+            }
+            return out.append("모델 호출 ").append(calls).append("번").toString();
+        }
+
+        private static String cut(String text, int max) {
+            String line = text.replaceAll("\\s+", " ").strip();
+            return line.length() > max ? line.substring(0, max) + "…" : line;
+        }
+    }
+
+    static final class State extends AgentState {
+        State(Map<String, Object> data) {
+            super(data);
+        }
+
+        ArrayList<Hypothesis> hypotheses() {
+            return this.<ArrayList<Hypothesis>>value("hypotheses").orElseGet(ArrayList::new);
+        }
+
+        int round() {
+            return this.<Integer>value("round").orElse(0);
+        }
+    }
+
+    private final Model model;
+    private final int maxCalls;
+
+    public HypothesisLoop(Model model, int maxCalls) {
+        this.model = model;
+        this.maxCalls = maxCalls;
+    }
+
+    public Result analyze(String incident, Evidence evidence) {
+        AtomicInteger calls = new AtomicInteger();
+        AtomicLong input = new AtomicLong();
+        AtomicLong output = new AtomicLong();
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        try {
+            String context = "[장애]\n" + incident + "\n\n" + evidence.initial();
+            var graph = new StateGraph<>(State::new)
+                    .addNode("plan", node_async(state -> Map.of("hypotheses",
+                            plan(ask("plan", context, PLAN_SCHEMA, calls, input, output)))))
+                    .addNode("gather", node_async(state -> Map.of("hypotheses", gather(state.hypotheses(), evidence))))
+                    .addNode("judge", node_async(state -> {
+                        var futures = state.hypotheses().stream().map(h -> CompletableFuture.supplyAsync(
+                                () -> judge(h, context, calls, input, output), pool)).toList();
+                        return Map.of("hypotheses", new ArrayList<>(futures.stream().map(CompletableFuture::join).toList()),
+                                "round", state.round() + 1);
+                    }))
+                    .addEdge(START, "plan")
+                    .addEdge("plan", "gather")
+                    .addEdge("gather", "judge")
+                    .addConditionalEdges("judge", edge_async(state ->
+                                    state.round() < MAX_ROUNDS && calls.get() < maxCalls
+                                            && state.hypotheses().stream().anyMatch(Hypothesis::open) ? "more" : "done"),
+                            Map.of("more", "gather", "done", END))
+                    .compile(CompileConfig.builder().checkpointSaver(new MemorySaver()).recursionLimit(20).build());
+            var config = RunnableConfig.builder().threadId(UUID.randomUUID().toString()).build();
+            State end;
+            try {
+                end = graph.invoke(GraphInput.args(Map.of()), config).orElseThrow();
+            } catch (Exception first) {
+                // 모델 호출이 한 번 실패하면 저장된 단계부터 한 번만 이어서 실행한다.
+                end = graph.invoke(GraphInput.resume(), config).orElseThrow();
+            }
+            return new Result(grade(end.hypotheses(), evidence), end.round(), calls.get(), input.get(), output.get());
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        } finally {
+            pool.shutdownNow();
+        }
+    }
+
+    private JsonNode ask(String step, String text, String schema, AtomicInteger calls, AtomicLong input, AtomicLong output) {
+        if (calls.incrementAndGet() > maxCalls) {
+            calls.decrementAndGet();
+            throw new IllegalStateException("호출 상한 " + maxCalls + "번에 도달");
+        }
+        var reply = model.ask(prompt(step), text, schema);
+        input.addAndGet(reply.inputTokens());
+        output.addAndGet(reply.outputTokens());
+        return reply.body();
+    }
+
+    private static ArrayList<Hypothesis> plan(JsonNode body) {
+        ArrayList<Hypothesis> out = new ArrayList<>();
+        body.path("hypotheses").forEach(h -> {
+            if (out.size() < 3) {
+                out.add(new Hypothesis(h.path("claim").asString(""), h.path("refute_if").asString(""),
+                        queries(h.path("queries")), "", "INSUFFICIENT", "", new ArrayList<>()));
+            }
+        });
+        if (out.isEmpty()) {
+            throw new IllegalStateException("가설이 없음");
+        }
+        return out;
+    }
+
+    private static ArrayList<Query> queries(JsonNode array) {
+        ArrayList<Query> out = new ArrayList<>();
+        array.forEach(q -> {
+            if (out.size() < 3) {
+                out.add(new Query(q.path("tool").asString(""), q.path("arg").asString(""), q.path("line").asInt(0)));
+            }
+        });
+        return out;
+    }
+
+    private static ArrayList<Hypothesis> gather(List<Hypothesis> hypotheses, Evidence evidence) {
+        ArrayList<Hypothesis> out = new ArrayList<>();
+        for (Hypothesis h : hypotheses) {
+            if (!h.open()) {
+                out.add(h);
+                continue;
+            }
+            StringBuilder found = new StringBuilder(h.evidence());
+            for (Query q : h.queries()) {
+                found.append("\n[").append(q.tool()).append(' ').append(q.arg())
+                        .append(q.line() > 0 ? ":" + q.line() : "").append("]\n").append(evidence.run(q)).append('\n');
+            }
+            String all = found.length() > 14000 ? found.substring(found.length() - 14000) : found.toString();
+            out.add(new Hypothesis(h.claim(), h.refuteIf(), h.queries(), all, h.verdict(), h.reason(), h.citations()));
+        }
+        return out;
+    }
+
+    private Hypothesis judge(Hypothesis h, String context, AtomicInteger calls, AtomicLong input, AtomicLong output) {
+        if (!h.open() || calls.get() >= maxCalls) {
+            return h;
+        }
+        JsonNode body = ask("judge", context + "\n\n[가설]\n" + h.claim() + "\n[반박 조건]\n" + h.refuteIf()
+                + "\n\n[이 가설을 위해 조회한 것]\n" + h.evidence(), JUDGE_SCHEMA, calls, input, output);
+        ArrayList<Citation> citations = new ArrayList<>();
+        body.path("citations").forEach(c -> citations.add(new Citation(c.path("source").asString(""),
+                c.path("path").asString(""), c.path("line").asInt(0), c.path("quote").asString(""))));
+        return new Hypothesis(h.claim(), h.refuteIf(), queries(body.path("next_queries")), h.evidence(),
+                body.path("verdict").asString("INSUFFICIENT"), body.path("reason").asString(""), citations);
+    }
+
+    /**
+     * 등급은 모델이 아니라 코드가 정한다. 인용이 하나라도 실재하지 않으면 미확정이다.
+     * 확정은 지지된 가설이 하나뿐이고 나머지가 모두 반박됐을 때만 붙인다.
+     */
+    private static List<Finding> grade(List<Hypothesis> hypotheses, Evidence evidence) {
+        long supported = hypotheses.stream().filter(h -> h.verdict().equals("SUPPORTED")).count();
+        long refuted = hypotheses.stream().filter(h -> h.verdict().equals("REFUTED")).count();
+        return hypotheses.stream().map(h -> {
+            Grade grade = Grade.미확정;
+            String reason = h.reason();
+            if (h.verdict().equals("REFUTED")) {
+                grade = Grade.반박;
+            } else if (h.verdict().equals("SUPPORTED")) {
+                if (h.citations().isEmpty() || !h.citations().stream().allMatch(evidence::exists)) {
+                    reason = "인용한 근거를 확인하지 못함";
+                } else {
+                    boolean onlyLog = h.citations().stream().allMatch(c -> c.source().equals("log"));
+                    grade = supported == 1 && refuted == hypotheses.size() - 1 && !(onlyLog && !evidence.hasTraceId())
+                            ? Grade.확정 : Grade.추정;
+                }
+            }
+            List<Citation> citations = grade == Grade.확정 || grade == Grade.추정 ? h.citations() : List.of();
+            return new Finding(grade, h.claim(), h.refuteIf(), reason, citations);
+        }).sorted((a, b) -> Integer.compare(order(a.grade()), order(b.grade()))).toList();
+    }
+
+    private static int order(Grade grade) {
+        return switch (grade) {
+            case 확정 -> 0;
+            case 추정 -> 1;
+            case 미확정 -> 2;
+            case 반박 -> 3;
+        };
+    }
+
+    private static String prompt(String step) {
+        try (var in = HypothesisLoop.class.getResourceAsStream("/analysis/" + step + "-prompt.txt")) {
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

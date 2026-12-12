@@ -334,6 +334,30 @@ public class IncidentService {
         return text.length() > max ? text.substring(0, max) : text;
     }
 
+    public void linkSentry(long id, String issueId) {
+        tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> incident.sentryIssueId = issueId));
+    }
+
+    public void saveTrace(long id, String trace, String traceId, String release) {
+        tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> {
+            incident.trace = Masker.mask(trace, 8000);
+            incident.traceId = traceId;
+            incident.releaseSha = release;
+            record(incident, "sentry", "스택트레이스를 가져옴");
+        }));
+    }
+
+    /** 원인 분석의 진행 상황과 결과. 장애 상태는 바꾸지 않는다. */
+    public void saveConclusion(long id, String analysis, String event) {
+        tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> {
+            incident.analysis = Masker.mask(analysis, 3000);
+            incident.boardDirty = true;
+            if (event != null) {
+                record(incident, "analysis", event);
+            }
+        }));
+    }
+
     public Optional<Incident> find(long id) {
         return incidents.findById(id);
     }
@@ -357,6 +381,9 @@ public class IncidentService {
         for (TimelineEntry e : timeline.findByIncidentIdOrderById(incident.id)) {
             out.append("- ").append(time(e.getAt())).append(" [").append(e.getActor()).append("] ")
                     .append(e.getMessage()).append('\n');
+        }
+        if (incident.analysis != null) {
+            out.append("\n## 원인 분석 (AI, 확인 필요)\n").append(incident.analysis).append('\n');
         }
         out.append("\n## 원인\n(작성 필요)\n\n## 재발 방지\n(작성 필요)\n");
         return out.toString();

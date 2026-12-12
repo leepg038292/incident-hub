@@ -3,7 +3,7 @@ package io.incidenthub.incident;
 import java.util.regex.Pattern;
 
 /** 저장과 Slack 전송 전에 이메일과 토큰처럼 보이는 값을 가린다. */
-final class Masker {
+public final class Masker {
 
     private static final Pattern EMAIL = Pattern.compile("[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+");
     private static final Pattern BEARER = Pattern.compile("(?i)bearer\\s+[\\w.~+/=-]+");
@@ -11,6 +11,10 @@ final class Masker {
     private static final Pattern JWT = Pattern.compile("eyJ[\\w-]+\\.[\\w-]+\\.[\\w-]+");
 
     static String mask(String text) {
+        return mask(text, 4000);
+    }
+
+    public static String mask(String text, int max) {
         if (text == null) {
             return null;
         }
@@ -18,7 +22,7 @@ final class Masker {
         out = BEARER.matcher(out).replaceAll("Bearer [masked]");
         out = JWT.matcher(out).replaceAll("[masked]");
         out = SECRET.matcher(out).replaceAll("$1=[masked]");
-        return out.length() > 4000 ? out.substring(0, 4000) : out;
+        return out.length() > max ? out.substring(0, max) : out;
     }
 
     private Masker() {

@@ -41,6 +41,7 @@ public class IncidentController {
         out.put("note", i.getNote());
         out.put("aiSummary", i.getAiSummary());
         out.put("aiCauses", i.getAiCauses());
+        out.put("analysis", i.getAnalysis());
         return out;
     }
 

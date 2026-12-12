@@ -73,8 +73,9 @@ public class SentryWebhookController {
             return;
         }
         String message = item.path("title").asString("") + "\n" + item.path("culprit").asString("") + "\n" + url;
-        incidents.receive(new AlertRequest(route.service(), route.type(), "sentry-" + issueId,
+        long id = incidents.receive(new AlertRequest(route.service(), route.type(), "sentry-" + issueId,
                 Instant.now(), message, null));
+        incidents.linkSentry(id, issueId);
     }
 
     /** 설정에 적힌 순서대로 처음 맞는 것을 쓴다. contains가 비어 있으면 그 프로젝트의 모든 알림. */

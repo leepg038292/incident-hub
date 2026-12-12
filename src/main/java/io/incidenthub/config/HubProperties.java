@@ -30,10 +30,14 @@ public record HubProperties(
 
     /** provider가 비어 있으면 AI 요약을 하지 않는다. 지금은 claude-cli만 있다. */
     public record Ai(String provider, @DefaultValue("haiku") String model,
-                     @DefaultValue("claude") String command, @DefaultValue("60s") Duration timeout) {
+                     @DefaultValue("claude") String command, @DefaultValue("60s") Duration timeout,
+                     @DefaultValue("false") boolean analysis, @DefaultValue("12") int maxCalls) {
     }
 
-    public record Sentry(String clientSecret, @DefaultValue List<Route> routes) {
+    /** apiToken과 org가 있으면 스택트레이스를 가져온다. */
+    public record Sentry(String clientSecret, String apiToken, String org,
+                         @DefaultValue("https://sentry.io") String apiBase,
+                         @DefaultValue List<Route> routes) {
     }
 
     /** Sentry 프로젝트(slug 또는 ID)의 알림을 어느 서비스의 어떤 장애 유형으로 볼지 */
@@ -42,7 +46,8 @@ public record HubProperties(
 
     public record Target(String baseUrl, String token,
                          @DefaultValue("true") boolean recoverable,
-                         @DefaultValue Map<String, IncidentType> types) {
+                         @DefaultValue Map<String, IncidentType> types,
+                         String repo, @DefaultValue("HEAD") String ref, String logFile) {
     }
 
     public record IncidentType(@DefaultValue List<String> conditions,

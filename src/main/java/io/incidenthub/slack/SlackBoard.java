@@ -123,6 +123,9 @@ public class SlackBoard {
                 }
             }
         }
+        if (i.getAnalysis() != null) {
+            out.append("원인 분석(AI, 확인 필요)\n").append(escape(i.getAnalysis())).append('\n');
+        }
         if (i.getApprovedBy() != null) {
             out.append("승인: ").append(escape(i.getApprovedBy())).append('\n');
         }
