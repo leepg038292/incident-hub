@@ -33,7 +33,7 @@ final class LogFlow {
     /** 시각으로 시작하는 줄이 한 건의 시작이다. 뒤따르는 줄(스택트레이스)은 같은 건이다. */
     private static final Pattern HEAD = Pattern.compile(
             "^-?(?:(\\d{4}-\\d\\d-\\d\\d)[T ])?(\\d\\d:\\d\\d:\\d\\d(?:\\.\\d+)?)(?:Z|[+-]\\d\\d:?\\d\\d)?"
-                    + "\\s+-?(TRACE|DEBUG|INFO|WARN|ERROR)\\b(.*)$");
+                    + "\\s+-?\\s*(TRACE|DEBUG|INFO|WARN|ERROR)\\b(.*)$");
     private static final Pattern ANSI = Pattern.compile("\u001B\\[[;\\d]*m");
     private static final Pattern BRACKETS = Pattern.compile("^(?:\\s*\\d+\\s+---)?(?:\\s*\\[[^\\]]*\\])+\\s*");
     private static final Pattern EXCEPTION = Pattern.compile("^(?:Caused by: )?[\\w.$]+(?:Exception|Error)\\b.*");
