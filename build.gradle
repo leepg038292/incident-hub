@@ -25,6 +25,8 @@ dependencies {
     // 대상 서비스의 자바 소스를 읽어 호출과 테이블 연결을 찾는다
     implementation 'com.github.javaparser:javaparser-core:3.28.2'
     runtimeOnly 'com.h2database:h2'
+    // 대상 서비스의 DB 상태를 읽는다 (MariaDB)
+    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

@@ -1,6 +1,7 @@
 """지표가 필요한 장애 두 개를 재현하고 로그, 증상, Prometheus 값을 저장한다. 테스트용 DB에서만 실행한다.
 
 증상은 둘 다 "DB 연결을 못 얻음"이고 원인은 다르다. surge: 요청 급증. lock: 다른 DB 세션의 행 잠금.
+DB 상태는 PROCESS 권한만 가진 hub_ro 계정으로 읽는다(미리 만들어 둔다).
 사용: python3 record.py <surge|lock> --wte <웨이투어스 폴더> --env env.sh --socket db.sock --out <폴더>
 """
 import argparse, base64, hashlib, hmac, json, os, re, signal, subprocess, threading, time, uuid
@@ -15,6 +16,7 @@ args = p.parse_args()
 OUT = os.path.abspath(args.out)
 os.makedirs(OUT, exist_ok=True)
 BASE, PROM = 'http://127.0.0.1:8080', 'http://127.0.0.1:9091'
+HUB_JAR = os.path.join(os.path.dirname(__file__), '../../../build/libs/incident-hub-0.1.0-SNAPSHOT.jar')
 HUB_YML = os.path.join(os.path.dirname(__file__), '../../../src/main/resources/application.yml')
 
 raw = subprocess.run(['bash', '-c', f'set -a; . {args.env}; env -0'], capture_output=True, check=True).stdout.decode()
@@ -122,6 +124,13 @@ try:
                           'select sleep(120); rollback'], stdout=subprocess.DEVNULL)
     time.sleep(75)
     alert_at = int(time.time())
+    # hub와 같은 코드로 읽기 전용 계정에서 DB 상태를 찍는다. 잠금이 걸려 있는 지금이어야 한다.
+    state = subprocess.run(
+        ['java', '-Dstdout.encoding=UTF-8', '-cp', HUB_JAR, '-Dloader.main=io.incidenthub.analysis.DbState',
+         'org.springframework.boot.loader.launch.PropertiesLauncher',
+         ENV['DB_URL'].rsplit('/', 1)[0] + '/', 'hub_ro', 'hub_ro'], capture_output=True, encoding='utf-8', check=True).stdout
+    open(os.path.join(OUT, f'{args.case}-db.txt'), 'w', encoding='utf-8').write(state)
+    print(state, flush=True)
     text = open(log_path, errors='replace').read()
     open(os.path.join(OUT, f'{args.case}-until-alert.log'), 'w').write(text[:before] + text[before:][:600_000])
     lines = text[before:].splitlines()

@@ -83,6 +83,7 @@ public class Analyzer {
                 : Evidence.of(target.repo(), target.ref(), incident.getRelease(), target.logFile(),
                 log(incident), incident.getTraceId(), properties.ai() == null || properties.ai().logFlow(),
                 properties.ai() == null || properties.ai().codeGraph())
-                .withMetrics(Metrics.describe(target.metrics(), incident.getFirstSeen()));
+                .withMetrics(Metrics.describe(target.metrics(), incident.getFirstSeen()))
+                .withDbState(incident.getDbState());
     }
 }

@@ -1,0 +1,4 @@
+[DB 상태: 알림 직후 한 번 조회]
+열린 트랜잭션 2개, 잠금을 기다리는 트랜잭션 1개
+막고 있는 세션 119: 트랜잭션 75초째, 잠근 행 161개, 실행 중인 SQL `select sleep(?)`
+  이 세션을 25초째 기다림: `/* dynamic native SQL query */ UPDATE crew_statistics SET avg_pace_seconds = CASE WHEN avg_pace_seconds IS NULL OR total_distance <= ? THEN ? ELSE (avg_pace_sec…`

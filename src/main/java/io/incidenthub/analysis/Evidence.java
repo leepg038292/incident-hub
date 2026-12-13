@@ -23,7 +23,7 @@ public final class Evidence {
     public record Query(String tool, String arg, int line) implements Serializable {
     }
 
-    /** 근거로 인용한 곳. source는 code, diff, log, metric 중 하나다. */
+    /** 근거로 인용한 곳. source는 code, diff, log, metric, db 중 하나다. */
     public record Citation(String source, String path, int line, String quote) implements Serializable {
     }
 
@@ -88,9 +88,17 @@ public final class Evidence {
         return this;
     }
 
+    /** 알림 직후에 찍은 DB 상태. 여기서 옮긴 인용도 실재하는 근거다. */
+    private String dbState = "";
+
+    Evidence withDbState(String text) {
+        dbState = text == null ? "" : text;
+        return this;
+    }
+
     /** 모델이 고르기 전에 코드가 모아 주는 것: 스택트레이스에 나온 코드, 그 파일의 최근 변경, 관련 로그 */
     public String initial() {
-        StringBuilder out = new StringBuilder(metrics);
+        StringBuilder out = new StringBuilder(dbState).append(metrics);
         if (logFlow && logFile != null && Files.isReadable(logFile)) {
             // 코드보다 앞에 둔다. 길이 제한에 걸려도 흐름은 남아야 한다.
             flow = Masker.mask(LogFlow.of(logFile, traceId, incidentLog), 6000);
@@ -199,6 +207,7 @@ public final class Evidence {
                 yield from < to && squeeze(String.join(" ", lines.subList(from, to))).contains(quote);
             }
             case "metric" -> squeeze(metrics).contains(quote);
+            case "db" -> squeeze(dbState).contains(quote);
             case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
             case "log" -> squeeze(Masker.mask(incidentLog, 20000)).contains(quote)
                     || squeeze(flow).contains(quote)

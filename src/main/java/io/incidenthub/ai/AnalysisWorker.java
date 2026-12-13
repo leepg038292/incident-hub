@@ -1,6 +1,8 @@
 package io.incidenthub.ai;
 
 import io.incidenthub.analysis.Analyzer;
+import io.incidenthub.analysis.DbState;
+import io.incidenthub.config.HubProperties;
 import io.incidenthub.incident.Incident;
 import io.incidenthub.incident.IncidentService;
 import io.incidenthub.sentry.SentryEvents;
@@ -15,6 +17,8 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 /**
  * 장애마다 한 번: 스택트레이스 가져오기 → AI 요약 → (켜져 있으면) 원인 분석. 모델 호출은 느리므로 별도 스레드에서 돌려
@@ -28,13 +32,17 @@ class AnalysisWorker {
     private final IncidentService incidents;
     private final ObjectProvider<Summarizer> summarizer;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** DB 상태는 앞 장애의 분석을 기다리지 않고 바로 찍는다. */
+    private final ExecutorService snapshots = Executors.newSingleThreadExecutor();
+    private final HubProperties properties;
     private final Set<Long> running = ConcurrentHashMap.newKeySet();
 
     private final SentryEvents sentry;
     private final Analyzer analyzer;
 
     AnalysisWorker(IncidentService incidents, ObjectProvider<Summarizer> summarizer,
-                   SentryEvents sentry, Analyzer analyzer) {
+                   SentryEvents sentry, Analyzer analyzer, HubProperties properties) {
+        this.properties = properties;
         this.sentry = sentry;
         this.analyzer = analyzer;
         this.incidents = incidents;
@@ -49,7 +57,15 @@ class AnalysisWorker {
         }
         for (Long id : incidents.unanalyzed()) {
             if (running.add(id)) {
-                executor.submit(() -> analyze(model, id));
+                Future<?> snapshot = snapshots.submit(() -> snapshotDb(id));
+                executor.submit(() -> {
+                    try {
+                        snapshot.get(15, TimeUnit.SECONDS);
+                    } catch (Exception e) {
+                        log.warn("DB 상태 없이 계속합니다. incidentId={} {}", id, e.toString());
+                    }
+                    analyze(model, id);
+                });
             }
         }
     }
@@ -75,6 +91,11 @@ class AnalysisWorker {
         }
     }
 
+    private void snapshotDb(long id) {
+        incidents.find(id).map(i -> properties.services().get(i.getService())).map(HubProperties.Target::db)
+                .ifPresent(db -> incidents.saveDbState(id, DbState.describe(db.url(), db.user(), db.password())));
+    }
+
     private void fetchTrace(long id) {
         String issueId = incidents.find(id).map(Incident::getSentryIssueId).orElse(null);
         if (issueId == null) {
@@ -90,5 +111,6 @@ class AnalysisWorker {
     @PreDestroy
     void stop() {
         executor.shutdownNow();
+        snapshots.shutdownNow();
     }
 }

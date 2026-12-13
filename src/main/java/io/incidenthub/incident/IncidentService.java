@@ -338,6 +338,11 @@ public class IncidentService {
         tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> incident.sentryIssueId = issueId));
     }
 
+    public void saveDbState(long id, String state) {
+        tx.executeWithoutResult(status -> incidents.lockById(id)
+                .ifPresent(incident -> incident.dbState = Masker.mask(state, 3000)));
+    }
+
     public void saveTrace(long id, String trace, String traceId, String release) {
         tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> {
             incident.trace = Masker.mask(trace, 8000);

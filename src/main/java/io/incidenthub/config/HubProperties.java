@@ -50,7 +50,11 @@ public record HubProperties(
                          @DefaultValue("true") boolean recoverable,
                          @DefaultValue Map<String, IncidentType> types,
                          String repo, @DefaultValue("HEAD") String ref, String logFile,
-                         Metrics metrics) {
+                         Metrics metrics, Db db) {
+    }
+
+    /** 읽기 전용 계정. url이 비어 있으면 DB 상태를 보지 않는다. */
+    public record Db(String url, String user, String password) {
     }
 
     /** url이 비어 있으면 지표를 보지 않는다. queries의 식은 서비스마다 다르므로 설정에 둔다. */

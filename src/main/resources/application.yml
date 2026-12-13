@@ -46,6 +46,11 @@ hub:
       # 원인 분석에 쓸 대상 서비스의 git 저장소와 로그 파일 (읽기만 한다). 비우면 쓰지 않는다.
       repo: ${WAYTOEARTH_REPO:}
       log-file: ${WAYTOEARTH_LOG:}
+      db:
+        # 읽기 전용 계정(PROCESS 권한). 주소에 DB 이름은 넣지 않는다. 비우면 DB 상태를 보지 않는다.
+        url: ${WAYTOEARTH_DB_URL:}
+        user: ${WAYTOEARTH_DB_USER:}
+        password: ${WAYTOEARTH_DB_PASSWORD:}
       metrics:
         # 비우면 지표를 보지 않는다. 식은 Spring Boot의 기본 지표 이름이다.
         url: ${WAYTOEARTH_PROMETHEUS:}
