@@ -54,11 +54,24 @@ public class SentryEvents {
                 out.append(exception.path("type").asString("")).append(": ")
                         .append(exception.path("value").asString("")).append('\n');
                 int withSource = 0;
-                int frames = 0;
-                for (JsonNode frame : reversed(exception.path("stacktrace").path("frames"))) {
-                    if (frames++ >= 30) {
-                        break;
+                List<JsonNode> all = reversed(exception.path("stacktrace").path("frames"));
+                // 원인 예외는 앱 코드가 라이브러리 수십 줄 아래에 있어, 앞에서부터 자르면 모두 빠진다.
+                // 터진 곳 몇 줄과 앱 코드 줄을 남긴다. 앱 코드 표시가 없으면 앞에서부터 남긴다.
+                boolean hasApp = all.stream().anyMatch(f -> f.path("inApp").asBoolean(false));
+                int kept = 0;
+                int skipped = 0;
+                for (int i = 0; i < all.size(); i++) {
+                    JsonNode frame = all.get(i);
+                    boolean keep = !hasApp || i < 5 || frame.path("inApp").asBoolean(false);
+                    if (!keep || kept >= 30) {
+                        skipped++;
+                        continue;
                     }
+                    if (skipped > 0) {
+                        out.append("  ... ").append(skipped).append("줄 생략\n");
+                        skipped = 0;
+                    }
+                    kept++;
                     int line = frame.path("lineNo").asInt(0);
                     out.append("  at ").append(frame.path("module").asString("")).append('.')
                             .append(frame.path("function").asString("")).append('(')
@@ -75,7 +88,7 @@ public class SentryEvents {
         }
         String traceId = null;
         for (JsonNode tag : event.path("tags")) {
-            if (tag.path("key").asString("").equals("requestId")) {
+            if (tag.path("key").asString("").equals("traceId")) {
                 traceId = tag.path("value").asString(null);
             }
         }
