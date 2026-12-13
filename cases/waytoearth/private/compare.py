@@ -71,7 +71,7 @@ def shifted_state(text, alert_at):
         t = (int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3]) + delta) % 86400
         return f'{t // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}'
 
-    return re.sub(r'\b(\d\d):(\d\d):(\d\d)\b', move, text)
+    return re.sub(r'(?<!\d)(\d\d):(\d\d):(\d\d)(?!\d)', move, text)
 
 
 class Replay(http.server.BaseHTTPRequestHandler):
