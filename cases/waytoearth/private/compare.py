@@ -62,6 +62,18 @@ def shifted(text, alert_at):
     return re.sub(r'(?m)^(-?)(\d\d):(\d\d):(\d\d)', move, text)
 
 
+def shifted_state(text, alert_at):
+    """DB 상태 글의 시각은 줄 가운데에 있다. 로그·지표와 같은 만큼 옮기지 않으면 에러와 잠금의 앞뒤가 뒤바뀐다."""
+    sod = lambda t: t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec
+    delta = sod(time.localtime()) - sod(time.localtime(alert_at))
+
+    def move(m):
+        t = (int(m[1]) * 3600 + int(m[2]) * 60 + int(m[3]) + delta) % 86400
+        return f'{t // 3600:02d}:{t // 60 % 60:02d}:{t % 60:02d}'
+
+    return re.sub(r'\b(\d\d):(\d\d):(\d\d)\b', move, text)
+
+
 class Replay(http.server.BaseHTTPRequestHandler):
     """저장한 query_range 결과를 요청한 끝 시각에 맞춰 옮겨 내준다."""
     record = None
@@ -114,7 +126,8 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
             state = os.path.join(os.path.expanduser(args.results), f'{case}-db.txt')
             if not os.path.exists(state):
                 raise SystemExit(f'{state} 없음')
-            env['WAYTOEARTH_DB_URL'] = 'file:' + state
+            state_copy = os.path.join(OUT, f'{case}-db-shifted.txt')
+            env['WAYTOEARTH_DB_URL'] = 'file:' + state_copy
         hub = os.path.expanduser(args.hub)
         hublog = os.path.join(OUT, f'hub-{case}{config}.log')
         proc = subprocess.Popen(['java', '-jar', hub + '/build/libs/incident-hub-0.1.0-SNAPSHOT.jar'], cwd=hub,
@@ -141,6 +154,8 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
                 if record:
                     open(log, 'w').write(shifted(raw_log, record['alertAt']))
                     message = shifted(raw_message, record['alertAt'])
+                    if config == 'D':
+                        open(state_copy, 'w').write(shifted_state(open(state).read(), record['alertAt']))
                 i = call('/alerts', a, {'service': 'waytoearth', 'type': 'AITEST', 'dedupKey': f'run{run}',
                                         'message': message})['incidentId']
                 v = {}
