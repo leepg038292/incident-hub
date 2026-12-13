@@ -1,0 +1,8 @@
+[DB 상태: 알림 직후 한 번 조회]
+열린 트랜잭션 2개, 잠금을 기다리는 트랜잭션 1개
+막고 있는 세션 229 (접속 root@localhost): 트랜잭션 75초째, 잠근 행 141개, 실행 중인 SQL 없음(커밋 안 하고 74초째 대기)
+  이 세션을 25초째 기다림 (접속 wte@localhost): `/* dynamic native SQL query */ UPDATE crew_statistics SET avg_pace_seconds = CASE WHEN avg_pace_seconds IS NULL OR total_distance <= ? THEN ? ELSE (avg_pace_sec…`
+[평소에 주기적으로 본 잠금 대기: 16:43:58부터 16:45:13까지]
+16:43:58 ~ 16:45:08 관찰, 동시에 기다린 트랜잭션 최대 1개. 그때의 모습:
+막고 있는 세션 229 (접속 root@localhost): 트랜잭션 70초째, 잠근 행 141개, 실행 중인 SQL 없음(커밋 안 하고 70초째 대기)
+  이 세션을 기다림 (접속 wte@localhost): `/* dynamic native SQL query */ UPDATE crew_statistics SET avg_pace_seconds = CASE WHEN avg_pace_seconds IS NULL OR total_distance <= ? THEN ? ELSE (avg_pace_sec…`
