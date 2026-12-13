@@ -72,7 +72,11 @@ public class DbHistory {
         byBlocker.values().stream().skip(Math.max(0, byBlocker.size() - 3)).forEach(list -> {
             DbState.Seen most = list.stream().reduce((a, b) -> b.waiters() >= a.waiters() ? b : a).orElseThrow();
             out.append(TIME.format(list.getFirst().at())).append(" ~ ").append(TIME.format(list.getLast().at()))
-                    .append(" 관찰, 동시에 기다린 트랜잭션 최대 ").append(most.waiters()).append("개. 그때의 모습:\n")
+                    .append(" 관찰, 동시에 기다린 트랜잭션 최대 ").append(most.waiters()).append("개. ")
+                    // 위의 "알림 직후 조회"와 같은 잠금을 반복으로 읽지 않게 한다.
+                    .append(Duration.between(list.getLast().at(), now).toSeconds() <= 10
+                            ? "알림 때까지 이어진 잠금 한 건(반복이 아님). " : "알림 전에 끝남. ")
+                    .append("그때의 모습:\n")
                     .append(most.detail());
         });
         return out.toString();

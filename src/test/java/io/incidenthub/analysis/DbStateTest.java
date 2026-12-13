@@ -30,7 +30,8 @@ class DbStateTest {
         history.add("svc", start, List.of(new DbState.Seen(start, "7", "막고 있는 세션 7\n", 2)), false);
         history.add("svc", start.plusSeconds(60), List.of(), false);
 
-        assertThat(history.describe("svc", start.plusSeconds(60))).contains("막고 있는 세션 7", "최대 2개");
+        assertThat(history.describe("svc", start.plusSeconds(60))).contains("막고 있는 세션 7", "최대 2개", "알림 전에 끝남");
+        assertThat(history.describe("svc", start.plusSeconds(5))).contains("반복이 아님");
         assertThat(history.describe("svc", start.plusSeconds(900))).contains("본 잠금 대기 없음").doesNotContain("세션 7");
     }
 
