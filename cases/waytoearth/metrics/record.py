@@ -2,13 +2,14 @@
 
 증상은 둘 다 "DB 연결을 못 얻음"이고 원인은 다르다. surge: 요청 급증. lock: 다른 DB 세션의 행 잠금.
 DB 상태는 PROCESS 권한만 가진 hub_ro 계정으로 읽는다(미리 만들어 둔다).
-사용: python3 record.py <surge|lock> --wte <웨이투어스 폴더> --env env.sh --socket db.sock --out <폴더>
+lockpast: 잠금이 알림 40초 전에 풀린 경우.
+사용: python3 record.py <surge|lock|lockpast> --wte <웨이투어스 폴더> --env env.sh --socket db.sock --out <폴더>
 """
 import argparse, base64, hashlib, hmac, json, os, re, signal, subprocess, threading, time, uuid
 import urllib.parse, urllib.request
 
 p = argparse.ArgumentParser()
-p.add_argument('case', choices=['surge', 'lock'])
+p.add_argument('case', choices=['surge', 'lock', 'lockpast'])
 p.add_argument('--baseline', type=int, default=360, help='평소 트래픽을 보내는 초. 7분 미만이면 평소 값이 모자란다')
 for name in ('wte', 'env', 'socket', 'out'):
     p.add_argument('--' + name, required=True)
@@ -115,20 +116,30 @@ try:
     print('baseline', flush=True)
     time.sleep(args.baseline)
     before = os.path.getsize(log_path)
+    # hub처럼 5초마다 잠금 대기를 기록한다. PROCESS 권한만 가진 계정을 쓴다.
+    watcher = subprocess.Popen(
+        ['java', '-Dstdout.encoding=UTF-8', '-cp', HUB_JAR, '-Dloader.main=io.incidenthub.analysis.DbState',
+         'org.springframework.boot.loader.launch.PropertiesLauncher',
+         ENV['DB_URL'].rsplit('/', 1)[0] + '/', 'hub_ro', 'hub_ro', 'watch'],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     print('incident', flush=True)
     if args.case == 'surge':
         hammer(users, stop)
     else:
-        subprocess.Popen(['mariadb', '-S', args.socket, 'wte', '-e',
-                          'begin; select count(*) from (select * from crew_statistics for update) t; '
-                          'select sleep(120); rollback'], stdout=subprocess.DEVNULL)
-    time.sleep(75)
+        # 트랜잭션을 열고 행을 잠근 뒤 커밋하지 않고 방치한 접속
+        blocker = subprocess.Popen(['mariadb', '-n', '-S', args.socket, 'wte'], stdin=subprocess.PIPE,
+                                   stdout=subprocess.DEVNULL)
+        blocker.stdin.write(b'begin;\nselect * from crew_statistics for update;\n')
+        blocker.stdin.flush()
+    if args.case == 'lockpast':
+        time.sleep(35)
+        blocker.communicate(b'rollback;\n')
+        print('lock released', flush=True)
+        time.sleep(40)
+    else:
+        time.sleep(75)
     alert_at = int(time.time())
-    # hub와 같은 코드로 읽기 전용 계정에서 DB 상태를 찍는다. 잠금이 걸려 있는 지금이어야 한다.
-    state = subprocess.run(
-        ['java', '-Dstdout.encoding=UTF-8', '-cp', HUB_JAR, '-Dloader.main=io.incidenthub.analysis.DbState',
-         'org.springframework.boot.loader.launch.PropertiesLauncher',
-         ENV['DB_URL'].rsplit('/', 1)[0] + '/', 'hub_ro', 'hub_ro'], capture_output=True, encoding='utf-8', check=True).stdout
+    state = watcher.communicate(timeout=60)[0].decode('utf-8')
     open(os.path.join(OUT, f'{args.case}-db.txt'), 'w', encoding='utf-8').write(state)
     print(state, flush=True)
     text = open(log_path, errors='replace').read()

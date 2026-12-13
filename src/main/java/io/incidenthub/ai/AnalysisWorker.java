@@ -1,6 +1,7 @@
 package io.incidenthub.ai;
 
 import io.incidenthub.analysis.Analyzer;
+import io.incidenthub.analysis.DbHistory;
 import io.incidenthub.analysis.DbState;
 import io.incidenthub.config.HubProperties;
 import io.incidenthub.incident.Incident;
@@ -13,11 +14,13 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.Instant;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -35,6 +38,8 @@ class AnalysisWorker {
     /** DB 상태는 앞 장애의 분석을 기다리지 않고 바로 찍는다. */
     private final ExecutorService snapshots = Executors.newSingleThreadExecutor();
     private final HubProperties properties;
+    private final DbHistory history = new DbHistory();
+    private final ScheduledExecutorService sampler = Executors.newSingleThreadScheduledExecutor();
     private final Set<Long> running = ConcurrentHashMap.newKeySet();
 
     private final SentryEvents sentry;
@@ -47,6 +52,19 @@ class AnalysisWorker {
         this.analyzer = analyzer;
         this.incidents = incidents;
         this.summarizer = summarizer;
+        // AI를 켰고 DB 계정이 있는 서비스만 주기적으로 본다.
+        if (summarizer.getIfAvailable() != null) {
+            sampler.scheduleWithFixedDelay(this::sampleDbs, 0, 5, TimeUnit.SECONDS);
+        }
+    }
+
+    private void sampleDbs() {
+        properties.services().forEach((name, target) -> {
+            var db = target.db();
+            if (db != null && db.url() != null && !db.url().isBlank() && !db.url().startsWith("file:")) {
+                history.observe(name, db.url(), db.user(), db.password());
+            }
+        });
     }
 
     @Scheduled(fixedDelayString = "${hub.ai.poll-delay:2s}")
@@ -92,8 +110,14 @@ class AnalysisWorker {
     }
 
     private void snapshotDb(long id) {
-        incidents.find(id).map(i -> properties.services().get(i.getService())).map(HubProperties.Target::db)
-                .ifPresent(db -> incidents.saveDbState(id, DbState.describe(db.url(), db.user(), db.password())));
+        incidents.find(id).ifPresent(incident -> {
+            var target = properties.services().get(incident.getService());
+            if (target != null && target.db() != null) {
+                var db = target.db();
+                incidents.saveDbState(id, DbState.describe(db.url(), db.user(), db.password())
+                        + history.describe(incident.getService(), Instant.now()));
+            }
+        });
     }
 
     private void fetchTrace(long id) {
@@ -112,5 +136,6 @@ class AnalysisWorker {
     void stop() {
         executor.shutdownNow();
         snapshots.shutdownNow();
+        sampler.shutdownNow();
     }
 }
