@@ -41,6 +41,24 @@ public class Connectors {
         this.binder = Binder.get(environment);
         this.properties = properties;
         properties.services().keySet().forEach(this::report);
+        properties.services().keySet().forEach(this::reportLeftOut);
+    }
+
+    /** 빌드에서 뺄 수 있는 도구와 그 주소 설정 */
+    private static final Map<String, String> OPTIONAL = Map.of("redis", "url", "kafka", "bootstrap-servers",
+            "mongodb", "url", "mariadb", "url", "postgres", "url", "mysql", "url");
+
+    /** 설정은 채웠는데 빌드에서 빠진 도구. 조용히 넘어가면 켜진 줄 알게 된다. */
+    List<String> leftOut(String service) {
+        return OPTIONAL.entrySet().stream()
+                .filter(e -> connectors.stream().noneMatch(c -> c.id().equals(e.getKey())))
+                .filter(e -> !new Settings(binder, service, e.getKey()).get(e.getValue()).isBlank())
+                .map(Map.Entry::getKey).sorted().toList();
+    }
+
+    private void reportLeftOut(String service) {
+        leftOut(service).forEach(id -> log.warn(
+                "설정은 있지만 빌드에서 빠진 연결 도구입니다. service={} connector={} (-Pwithout 없이 다시 빌드하세요)", service, id));
     }
 
     private void report(String service) {

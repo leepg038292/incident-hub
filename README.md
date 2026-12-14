@@ -60,6 +60,15 @@ AWS 인증은 aws 명령의 기본 방식(역할, 프로필)을 쓰고 지역은
 
 인증 설정: threaddump, prometheus, actuator, loki는 `token` 또는 `user`·`password`, elasticsearch는 `api-key`도 됩니다. kafka는 `security-protocol`, `sasl-mechanism`, `user`, `password`, `truststore`, `truststore-password`를 씁니다.
 
+### 안 쓰는 라이브러리 빼고 빌드하기
+
+```bash
+./gradlew bootJar -Pwithout=kafka,mongodb   # 고른 것만 빼기
+./gradlew bootJar -Pwithout=all             # 아래를 전부 빼기
+```
+
+뺄 수 있는 것: `redis`, `kafka`, `mongodb`, `mariadb`, `postgres`, `mysql`. 나머지 도구는 별도 라이브러리가 없습니다(HTTP 조회나 명령 실행). 뺀 도구에 설정이 있으면 시작할 때 경고합니다.
+
 `command`는 설정 파일에 적은 명령을 hub 계정 권한으로 실행합니다. 읽기 명령만 적고, 설정 파일을 고칠 수 있는 사람을 제한해야 합니다.
 
 ```yaml

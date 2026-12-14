@@ -3,6 +3,7 @@ package io.incidenthub.analysis;
 import io.incidenthub.connector.Connector;
 import io.incidenthub.connector.Settings;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import redis.clients.jedis.Jedis;
@@ -21,6 +22,8 @@ import java.util.regex.Pattern;
  * 설정: url (redis://[:비밀번호@]호스트:포트)
  */
 @Component
+// 빌드에서 라이브러리를 빼면 등록하지 않는다.
+@ConditionalOnClass(name = "redis.clients.jedis.Jedis")
 @Order(6)
 class RedisConnector implements Connector {
 

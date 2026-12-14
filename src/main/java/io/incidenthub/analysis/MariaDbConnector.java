@@ -2,6 +2,7 @@ package io.incidenthub.analysis;
 
 import io.incidenthub.connector.Connector;
 import io.incidenthub.connector.Settings;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
@@ -10,6 +11,8 @@ import java.util.List;
 
 /** 알림 직후의 잠금 상태와, 평소에 주기적으로 본 잠금 대기 */
 @Component
+// 빌드에서 라이브러리를 빼면 등록하지 않는다.
+@ConditionalOnClass(name = "org.mariadb.jdbc.Driver")
 @Order(2)
 class MariaDbConnector implements Connector {
 

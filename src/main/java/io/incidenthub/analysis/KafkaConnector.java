@@ -1,6 +1,7 @@
 package io.incidenthub.analysis;
 
 import io.incidenthub.connector.Settings;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.apache.kafka.clients.admin.Admin;
@@ -15,6 +16,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.List;
 
 @Component
+// 빌드에서 라이브러리를 빼면 등록하지 않는다.
+@ConditionalOnClass(name = "org.apache.kafka.clients.admin.Admin")
 @Order(27)
 class KafkaConnector extends Probe {
 

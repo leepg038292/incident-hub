@@ -61,6 +61,12 @@ class ConnectorsTest {
         assertThat(connectors.state("shop", b)).isEqualTo(Connectors.State.끔);
     }
 
+    @Test
+    void 설정했는데_빌드에서_빠진_도구를_알려_준다() {
+        set("kafka", "bootstrap-servers", "localhost:9092");
+        assertThat(connectors().leftOut("shop")).containsExactly("kafka");
+    }
+
     private void set(String connector, String key, String value) {
         env.setProperty("hub.services.shop.connectors." + connector + "." + key, value);
     }

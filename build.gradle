@@ -17,7 +17,28 @@ repositories {
     mavenCentral()
 }
 
+// 안 쓰는 도구의 라이브러리는 빌드에서 뺀다. 예: ./gradlew bootJar -Pwithout=kafka,mongodb  (전부: -Pwithout=all)
+def optional = [
+        redis   : 'redis.clients:jedis',
+        kafka   : 'org.apache.kafka:kafka-clients',
+        mongodb : 'org.mongodb:mongodb-driver-sync',
+        mariadb : 'org.mariadb.jdbc:mariadb-java-client',
+        postgres: 'org.postgresql:postgresql',
+        mysql   : 'com.mysql:mysql-connector-j',
+]
+def without = (findProperty('without') ?: '').toString().split(',')*.trim().findAll()
+def unknown = without - optional.keySet() - 'all'
+if (unknown) {
+    throw new GradleException("-Pwithout에 모르는 이름: ${unknown}. 쓸 수 있는 이름: ${optional.keySet()}, all")
+}
+
 dependencies {
+    optional.each { name, library ->
+        // 뺀 것도 컴파일과 테스트에는 필요하다. 실행 파일에만 넣지 않는다.
+        def left = without.contains(name) || without.contains('all')
+        add(left ? 'compileOnly' : 'implementation', library)
+        add('testImplementation', library)
+    }
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation 'org.springframework.boot:spring-boot-starter-restclient'
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -25,14 +46,6 @@ dependencies {
     // 대상 서비스의 자바 소스를 읽어 호출과 테이블 연결을 찾는다
     implementation 'com.github.javaparser:javaparser-core:3.28.2'
     runtimeOnly 'com.h2database:h2'
-    // 대상 서비스의 DB 상태를 읽는다 (MariaDB)
-    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
-    // 대상 서비스의 Redis 상태를 읽는다
-    implementation 'redis.clients:jedis'
-    implementation 'org.mongodb:mongodb-driver-sync'
-    implementation 'org.apache.kafka:kafka-clients'
-    runtimeOnly 'org.postgresql:postgresql'
-    runtimeOnly 'com.mysql:mysql-connector-j'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
