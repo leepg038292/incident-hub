@@ -1,0 +1,8 @@
+-19:12:13.726 -ERROR [90a6b886b771f21dead2d6aa434e4a06,db955fbc5464af63] [0.0-8080-exec-9] c.w.exception.GlobalExceptionHandler     : 예상치 못한 서버 오류
+-
+java.lang.ClassCastException: class com.waytoearth.dto.response.statistics.RunningWeeklyStatsResponse cannot be cast to class com.waytoearth.dto.response.user.UserSummaryResponse (com.waytoearth.dto.response.statistics.RunningWeeklyStatsResponse and com.waytoearth.dto.response.user.UserSummaryResponse are in unnamed module of loader org.springframework.boot.loader.launch.LaunchedClassLoader @16b98
+	at com.waytoearth.service.user.UserService$$SpringCGLIB$$0.getSummary(<generated>) ~[!/:0.0.1-SNAPSHOT]
+	at com.waytoearth.controller.v1.user.UserController.summary(UserController.java:76) ~[!/:0.0.1-SNAPSHOT]
+	at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69) ~[!/:0.0.1-SNAPSHOT]
+	at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37) ~[!/:0.0.1-SNAPSHOT]
+

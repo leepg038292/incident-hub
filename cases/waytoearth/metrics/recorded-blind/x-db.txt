@@ -1,0 +1,9 @@
+[DB 상태: 알림 직후 한 번 조회]
+열린 트랜잭션 0개, 잠금을 기다리는 트랜잭션 0개
+조회한 순간에는 잠금 대기가 없었음
+가장 최근 데드락 (DB 시각 2026-12-14 18:49:34)
+  트랜잭션의 SQL: `/* UPDATE CrewEntity c SET c.lastRunAt = :runAt WHERE c.id = :crewId */ update crews ce1_0 set last_run_at=? where ce1_0.id=?`
+  트랜잭션의 SQL: `/* UPDATE CrewEntity c SET c.lastRunAt = :runAt WHERE c.id = :crewId */ update crews ce1_0 set last_run_at=? where ce1_0.id=?`
+  DB가 2번째 트랜잭션을 되돌림
+[평소에 주기적으로 본 잠금 대기: 18:48:22부터 18:49:37까지]
+이 구간에 본 잠금 대기 없음

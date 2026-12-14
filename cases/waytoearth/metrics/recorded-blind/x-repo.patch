@@ -1,0 +1,61 @@
+diff --git a/src/main/java/com/waytoearth/entity/crew/CrewEntity.java b/src/main/java/com/waytoearth/entity/crew/CrewEntity.java
+index 6f9b3f5..dee41b7 100644
+--- a/src/main/java/com/waytoearth/entity/crew/CrewEntity.java
++++ b/src/main/java/com/waytoearth/entity/crew/CrewEntity.java
+@@ -53,6 +53,10 @@ public class CrewEntity extends BaseTimeEntity {
+     @Builder.Default
+     private Integer currentMembers = 0;
+ 
++    @Schema(description = "마지막으로 멤버가 러닝을 완료한 시각")
++    @Column(name = "last_run_at")
++    private java.time.LocalDateTime lastRunAt;
++
+     @Schema(description = "낙관적 잠금을 위한 버전 필드")
+     @Version
+     @Builder.Default
+diff --git a/src/main/java/com/waytoearth/repository/crew/CrewRepository.java b/src/main/java/com/waytoearth/repository/crew/CrewRepository.java
+index 4e390eb..3fa34f7 100644
+--- a/src/main/java/com/waytoearth/repository/crew/CrewRepository.java
++++ b/src/main/java/com/waytoearth/repository/crew/CrewRepository.java
+@@ -64,6 +64,11 @@ public interface CrewRepository extends JpaRepository<CrewEntity, Long>, CrewRep
+     @Query("SELECT c FROM CrewEntity c WHERE c.id = :crewId")
+     Optional<CrewEntity> findByIdForUpdate(@Param("crewId") Long crewId);
+ 
++    // 크루 최근 활동 시각 갱신 (버전을 올리지 않도록 벌크 UPDATE 사용)
++    @Modifying
++    @Query("UPDATE CrewEntity c SET c.lastRunAt = :runAt WHERE c.id = :crewId")
++    int updateLastRunAt(@Param("crewId") Long crewId, @Param("runAt") java.time.LocalDateTime runAt);
++
+     // 크루 현재 멤버 수 원자적 증가/감소 (낙관적 락+엔티티 mutate 대신 사용 —
+     // 여러 멤버가 동시에 가입/탈퇴/추방될 때 재시도 없이 안전하게 처리하기 위함)
+     @Modifying(clearAutomatically = true, flushAutomatically = true)
+diff --git a/src/main/java/com/waytoearth/service/crew/CrewStatisticsUpdater.java b/src/main/java/com/waytoearth/service/crew/CrewStatisticsUpdater.java
+index bc413c9..4e57500 100644
+--- a/src/main/java/com/waytoearth/service/crew/CrewStatisticsUpdater.java
++++ b/src/main/java/com/waytoearth/service/crew/CrewStatisticsUpdater.java
+@@ -5,6 +5,7 @@ import com.waytoearth.entity.crew.CrewMemberEntity;
+ import com.waytoearth.entity.crew.CrewStatUpdateOutbox;
+ import com.waytoearth.event.RunningCompletedEvent;
+ import com.waytoearth.repository.crew.CrewMemberRepository;
++import com.waytoearth.repository.crew.CrewRepository;
+ import com.waytoearth.repository.crew.CrewStatUpdateOutboxRepository;
+ import lombok.RequiredArgsConstructor;
+ import lombok.extern.slf4j.Slf4j;
+@@ -30,6 +31,7 @@ import java.util.List;
+ public class CrewStatisticsUpdater {
+ 
+     private final CrewMemberRepository crewMemberRepository;
++    private final CrewRepository crewRepository;
+     private final CrewStatUpdateOutboxRepository outboxRepository;
+     private final ApplicationEventPublisher eventPublisher;
+     private final Traces traces;
+@@ -44,6 +46,9 @@ public class CrewStatisticsUpdater {
+                 .format(DateTimeFormatter.ofPattern("yyyyMM"));
+ 
+         for (CrewMemberEntity membership : memberships) {
++            // 크루 목록에서 최근 활동을 바로 보여줄 수 있게 함께 기록
++            crewRepository.updateLastRunAt(membership.getCrew().getId(), LocalDateTime.now(ZoneId.of("Asia/Seoul")));
++
+             CrewStatUpdateOutbox outbox = outboxRepository.save(CrewStatUpdateOutbox.builder()
+                     .crewId(membership.getCrew().getId())
+                     .userId(userId)

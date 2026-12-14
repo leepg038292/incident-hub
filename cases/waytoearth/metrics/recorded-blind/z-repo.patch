@@ -1,0 +1,33 @@
+diff --git a/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java b/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
+index 6bd71f2..05e1fcc 100644
+--- a/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
++++ b/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
+@@ -220,6 +220,11 @@ public class RunningServiceImpl implements RunningService {
+         RunningRecord savedRecord = runningRecordRepository.save(record);
+         runningRecordRepository.flush();
+ 
++        // 제목이 없는 기록이 개인 최장 거리면 제목으로 알려줌
++        if (savedRecord.getTitle() == null && isLongestRun(authUser.getUserId(), distanceKm)) {
++            savedRecord.setTitle("개인 최장 거리 달성");
++        }
++
+         // 동시성 안전한 원자적 통계 업데이트
+         userRepository.updateRunningStatsAtomic(authUser.getUserId(), distanceKm);
+ 
+@@ -283,6 +288,16 @@ public class RunningServiceImpl implements RunningService {
+         return response;
+     }
+ 
++    /** GPS 경로가 있는 기록끼리만 비교 (거리를 직접 입력한 기록은 제외) */
++    private boolean isLongestRun(Long userId, BigDecimal distanceKm) {
++        return runningRecordRepository.findAllByUserIdAndIsCompletedTrueOrderByStartedAtDesc(userId).stream()
++                .filter(r -> r.getRoutes().size() > 1)
++                .map(RunningRecord::getDistance)
++                .max(BigDecimal::compareTo)
++                .map(best -> distanceKm.compareTo(best) >= 0)
++                .orElse(true);
++    }
++
+     private List<PointSnapshot> toPointSnapshots(List<RunningRoute> routes) {
+         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
+         return routes.stream()

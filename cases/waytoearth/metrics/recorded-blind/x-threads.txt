@@ -1,0 +1,22 @@
+[스레드 덤프: 알림 직후 1초 간격 3번]
+■ 스레드 최대 1개, 3번 중 3번 관찰: RUNNABLE, 지금 위치 sun.management.ThreadImpl.dumpThreads0
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 2개, 3번 중 1번 관찰: RUNNABLE, 지금 위치 sun.nio.ch.Net.poll
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:74)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 2개, 3번 중 1번 관찰: RUNNABLE, 지금 위치 sun.nio.ch.SocketDispatcher.write0
+    at com.waytoearth.service.running.RunningServiceImpl.completeRunning(RunningServiceImpl.java:220)
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:74)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 1개, 3번 중 1번 관찰: RUNNABLE, 지금 위치 java.util.Arrays.copyOf
+    at com.waytoearth.service.running.RunningServiceImpl.completeRunning(RunningServiceImpl.java:220)
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:74)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 1개, 3번 중 1번 관찰: RUNNABLE, 지금 위치 sun.nio.ch.SocketDispatcher.write0
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:74)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)

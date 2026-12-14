@@ -1,0 +1,21 @@
+diff --git a/src/main/java/com/waytoearth/service/statistics/StatisticsServiceImpl.java b/src/main/java/com/waytoearth/service/statistics/StatisticsServiceImpl.java
+index f9117dd..3bc1a7e 100644
+--- a/src/main/java/com/waytoearth/service/statistics/StatisticsServiceImpl.java
++++ b/src/main/java/com/waytoearth/service/statistics/StatisticsServiceImpl.java
+@@ -4,6 +4,7 @@ import com.waytoearth.dto.response.statistics.RunningWeeklyStatsResponse;
+ import com.waytoearth.repository.running.RunningRecordRepository;
+ import com.waytoearth.repository.statistics.WeeklyStatsDto;
+ import com.waytoearth.security.AuthenticatedUser;
++import org.springframework.cache.annotation.Cacheable;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
+ 
+@@ -24,6 +25,8 @@ public class StatisticsServiceImpl implements StatisticsService {
+     }
+ 
+     @Override
++    // 러닝을 완료하면 userSummary 캐시가 비워지므로 주간 통계도 함께 갱신됨
++    @Cacheable(value = "userSummary", key = "#user.userId")
+     public RunningWeeklyStatsResponse getWeeklyStats(AuthenticatedUser user) {
+         // 🇰🇷 서울 기준 주간 범위 (월~일)
+         ZoneId zone = ZoneId.of("Asia/Seoul");

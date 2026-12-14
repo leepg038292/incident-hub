@@ -1,0 +1,1 @@
+-18:48:26.369 -ERROR [86493eb0c86ec82a93d4363702b1cb61,7587baa5b21736c6] [0.0-8080-exec-3] o.h.engine.jdbc.spi.SqlExceptionHelper   : (conn=1790) Deadlock found when trying to get lock; try restarting transaction
