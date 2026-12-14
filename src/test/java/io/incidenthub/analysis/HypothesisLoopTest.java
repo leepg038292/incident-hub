@@ -29,6 +29,7 @@ class HypothesisLoopTest {
 
     private final List<String> inputs = new CopyOnWriteArrayList<>();
     private final JsonMapper json = new JsonMapper();
+    private String refutation = "[{\"source\":\"log\",\"path\":\"\",\"line\":0,\"quote\":\"ArithmeticException\"}]";
 
     @BeforeEach
     void repository() throws Exception {
@@ -61,6 +62,17 @@ class HypothesisLoopTest {
 
         assertThat(result.findings()).noneMatch(f -> f.grade() == Grade.확정 || f.grade() == Grade.추정);
         assertThat(result.text()).contains("인용한 근거를 확인하지 못함");
+    }
+
+    @Test
+    void 근거_없이_반박하면_지우지_않고_미확정으로_둔다() {
+        refutation = "[]";
+
+        var result = new HypothesisLoop(model(new AtomicBoolean(), "return sum.divide(distance);"), 12)
+                .analyze("ArithmeticException\n  at a.Stat.avg(Stat.java:3)", evidence());
+
+        assertThat(result.findings()).noneMatch(f -> f.grade() == Grade.반박 || f.grade() == Grade.확정);
+        assertThat(result.text()).contains("반박할 근거를 대지 못함: 권한 오류 없음");
     }
 
     @Test
@@ -97,7 +109,9 @@ class HypothesisLoopTest {
                         {"verdict":"SUPPORTED","reason":"반올림 없이 나눔","next_queries":[],
                          "citations":[{"source":"code","path":"src/main/java/a/Stat.java","line":3,"quote":"%s"}]}""".formatted(quote);
             } else if (input.contains("[가설]\n권한")) {
-                body = "{\"verdict\":\"REFUTED\",\"reason\":\"권한 오류 없음\",\"citations\":[],\"next_queries\":[]}";
+                body = """
+                        {"verdict":"REFUTED","reason":"권한 오류 없음","next_queries":[],
+                         "citations":%s}""".formatted(refutation);
             } else {
                 body = """
                         {"verdict":"INSUFFICIENT","reason":"모름","citations":[],"next_queries":[{"tool":"history","arg":"Stat.java"}]}""";

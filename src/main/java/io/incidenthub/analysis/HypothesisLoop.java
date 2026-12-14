@@ -78,13 +78,12 @@ public final class HypothesisLoop {
         /** 상황판에 붙일 글. 반박된 가설도 남겨서 무엇을 지웠는지 보이게 한다. */
         public String text() {
             StringBuilder out = new StringBuilder();
+            if (!findings.isEmpty() && findings.stream().allMatch(f -> f.grade() == Grade.반박)) {
+                out.append("가설이 모두 반박됐습니다. 원인 후보를 먼저 확인하세요.\n");
+            }
             for (Finding f : findings) {
                 out.append('[').append(f.grade()).append("] ").append(cut(f.claim(), 150)).append('\n');
-                if (f.grade() == Grade.반박) {
-                    // 왜 지웠는지 보여야 잘못 반박한 것을 사람이 잡을 수 있다.
-                    out.append("  ").append(cut(f.reason(), 200)).append('\n');
-                    continue;
-                }
+                // 반박도 이유와 근거를 보여야 잘못 지운 것을 사람이 잡을 수 있다.
                 out.append("  ").append(cut(f.reason(), 200)).append('\n');
                 for (Citation c : f.citations()) {
                     out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.source().equals("metric") ? "지표" : c.source().equals("db") ? "DB 상태" : c.source().equals("thread") ? "스레드 덤프" : c.path()
@@ -244,18 +243,23 @@ public final class HypothesisLoop {
 
     /**
      * 등급은 모델이 아니라 코드가 정한다. 인용이 하나라도 실재하지 않으면 미확정이다.
+     * 반박도 실재하는 인용이 있어야 한다. "조회에 안 나왔다"만으로는 지우지 않고 미확정으로 둔다.
      * 확정은 지지된 가설이 하나뿐이고 나머지가 모두 반박됐을 때만 붙인다.
      */
     private static List<Finding> grade(List<Hypothesis> hypotheses, Evidence evidence) {
         long supported = hypotheses.stream().filter(h -> h.verdict().equals("SUPPORTED")).count();
-        long refuted = hypotheses.stream().filter(h -> h.verdict().equals("REFUTED")).count();
+        long refuted = hypotheses.stream().filter(h -> h.verdict().equals("REFUTED") && backed(h, evidence)).count();
         return hypotheses.stream().map(h -> {
             Grade grade = Grade.미확정;
             String reason = h.reason();
             if (h.verdict().equals("REFUTED")) {
-                grade = Grade.반박;
+                if (backed(h, evidence)) {
+                    grade = Grade.반박;
+                } else {
+                    reason = "반박할 근거를 대지 못함: " + reason;
+                }
             } else if (h.verdict().equals("SUPPORTED")) {
-                if (h.citations().isEmpty() || !h.citations().stream().allMatch(evidence::exists)) {
+                if (!backed(h, evidence)) {
                     h.citations().stream().filter(c -> !evidence.exists(c)).forEach(c -> log.info("확인 못 한 인용 {}", c));
                     reason = "인용한 근거를 확인하지 못함";
                 } else {
@@ -264,9 +268,13 @@ public final class HypothesisLoop {
                             ? Grade.확정 : Grade.추정;
                 }
             }
-            List<Citation> citations = grade == Grade.확정 || grade == Grade.추정 ? h.citations() : List.of();
+            List<Citation> citations = grade == Grade.미확정 ? List.of() : h.citations();
             return new Finding(grade, h.claim(), h.refuteIf(), reason, citations);
         }).sorted((a, b) -> Integer.compare(order(a.grade()), order(b.grade()))).toList();
+    }
+
+    private static boolean backed(Hypothesis h, Evidence evidence) {
+        return !h.citations().isEmpty() && h.citations().stream().allMatch(evidence::exists);
     }
 
     private static int order(Grade grade) {
