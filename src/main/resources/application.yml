@@ -59,6 +59,12 @@ hub:
           url: ${WAYTOEARTH_DB_URL:}
           user: ${WAYTOEARTH_DB_USER:}
           password: ${WAYTOEARTH_DB_PASSWORD:}
+        redis:
+          # redis://[:비밀번호@]호스트:포트
+          url: ${WAYTOEARTH_REDIS:}
+        docker:
+          # 볼 컨테이너 이름을 쉼표로 적는다. 적은 것만 읽는다.
+          containers: ${WAYTOEARTH_CONTAINERS:}
         prometheus:
           # 식은 Spring Boot의 기본 지표 이름이다.
           url: ${WAYTOEARTH_PROMETHEUS:}

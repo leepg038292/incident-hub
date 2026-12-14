@@ -8,8 +8,8 @@
 - 가설의 핵심 원인은 맞고 덧붙인 세부(누가, 언제, 어떻게)만 어긋나면 REFUTED가 아니라 INSUFFICIENT로 하고, 어긋난 세부를 reason에 적는다.
 - reason: 판정 이유 한두 문장. 150자 이내.
 - citations: 판정의 근거. 증거에 있는 글을 고치지 않고 그대로 옮긴다.
-  - source: code(파일 내용), diff(변경 내역), log(로그), metric([지표]의 한 줄), db([DB 상태]의 한 줄), thread([스레드 덤프]의 한 줄) 중 하나
-  - path, line: code는 파일 경로와 줄 번호. diff는 파일 경로, line 0. log, metric, db, thread는 path를 비우고 line 0.
+  - source: code(파일 내용), diff(변경 내역), log(로그), metric([지표]의 한 줄), db([DB 상태]의 한 줄), thread([스레드 덤프]의 한 줄), cache([Redis 상태]의 한 줄), container([컨테이너 상태]의 한 줄) 중 하나
+  - path, line: code는 파일 경로와 줄 번호. diff는 파일 경로, line 0. log, metric, db, thread, cache, container는 path를 비우고 line 0.
   - quote: 한 줄 이내의 원문 그대로. 줄 번호는 넣지 않는다.
   - 근거를 옮길 수 없으면 SUPPORTED로 하지 않는다.
 - next_queries: INSUFFICIENT일 때 다음에 조회할 것. 아니면 빈 배열.

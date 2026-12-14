@@ -25,7 +25,7 @@ public final class Evidence {
     public record Query(String tool, String arg, int line) implements Serializable {
     }
 
-    /** 근거로 인용한 곳. source는 code, diff, log, metric, db, thread 중 하나다. */
+    /** 근거로 인용한 곳. source는 code, diff, log, metric, db, thread, cache, container 중 하나다. */
     public record Citation(String source, String path, int line, String quote) implements Serializable {
     }
 
@@ -209,7 +209,7 @@ public final class Evidence {
                 int to = Math.min(lines.size(), citation.line() + 3);
                 yield from < to && squeeze(String.join(" ", lines.subList(from, to))).contains(quote);
             }
-            case "metric", "db", "thread" -> squeeze(section(citation.source())).contains(quote);
+            case "metric", "db", "thread", "cache", "container" -> squeeze(section(citation.source())).contains(quote);
             case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
             case "log" -> squeeze(Masker.mask(incidentLog, 20000)).contains(quote)
                     || squeeze(flow).contains(quote)

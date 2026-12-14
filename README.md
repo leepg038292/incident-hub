@@ -25,6 +25,8 @@
 | 로그 흐름, 코드 연결 | 구현. 3개 케이스 비교에서 로그 흐름은 1회 호출 요약에 효과가 있었고, 코드 연결은 효과를 확인하지 못함 |
 | Prometheus 지표 | 구현. 녹화한 장애 2개로 확인. 웨이투어스는 dev에서만 노출 |
 | DB 상태(잠금 대기) | 구현. 알림 직후 한 번 조회. MariaDB에서만 확인 |
+| Redis 상태, 느린 명령 | 구현. 컨테이너로 띄운 Redis에서 확인 |
+| 컨테이너 상태, 사용량, 에러 로그 | 구현. 이 컴퓨터의 docker에서 확인 |
 | Sentry 스택트레이스 조회 | 구현, 실제 계정에서는 아직 확인 전 |
 
 ## 실행
@@ -76,6 +78,8 @@ API 키 없이 이 컴퓨터에 로그인된 Claude 구독 한도를 씁니다. 
 | `WAYTOEARTH_THREADDUMP` | 대상 서비스의 `/actuator/threaddump` 주소. 없으면 스레드 덤프를 보지 않음. 웨이투어스는 dev에서만 노출 |
 | `WAYTOEARTH_PROMETHEUS` | 대상 서비스를 수집하는 Prometheus 주소. 없으면 지표를 보지 않음. 조회 식은 `application.yml` |
 | `WAYTOEARTH_DB_URL`, `_USER`, `_PASSWORD` | 대상 서비스 DB의 읽기 전용 계정(PROCESS 권한). 주소는 `jdbc:mariadb://호스트:포트/`처럼 DB 이름 없이. 없으면 DB 상태를 보지 않음 |
+| `WAYTOEARTH_REDIS` | 대상 서비스의 Redis 주소 `redis://[:비밀번호@]호스트:포트`. 없으면 보지 않음. 값은 읽지 않고 상태와 느린 명령만 |
+| `WAYTOEARTH_CONTAINERS` | 볼 컨테이너 이름(쉼표 구분). hub와 같은 컴퓨터의 docker만. 없으면 보지 않음 |
 | `HUB_LOG_FLOW` | 기본 `true`. 로그를 요청 흐름, 같은 대상의 기록, 앞뒤 에러로 정리 |
 | `HUB_CODE_GRAPH` | 기본 `true`. 코드의 호출 관계와 테이블 연결을 근거에 추가 |
 | `SENTRY_API_TOKEN`, `SENTRY_ORG` | 있으면 스택트레이스를 가져옴 (`Issue & Event: Read`) |

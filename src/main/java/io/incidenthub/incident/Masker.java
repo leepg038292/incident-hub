@@ -21,9 +21,14 @@ public final class Masker {
         String out = EMAIL.matcher(text).replaceAll("[email]");
         out = BEARER.matcher(out).replaceAll("Bearer [masked]");
         out = JWT.matcher(out).replaceAll("[masked]");
+        out = QUOTED_SECRET.matcher(out).replaceAll("$1\"[masked]\"");
         out = SECRET.matcher(out).replaceAll("$1=[masked]");
         return out.length() > max ? out.substring(0, max) : out;
     }
+
+    /** JSON처럼 이름이 따옴표 안에 있는 값: "password":"…", "accessToken": "…" */
+    private static final Pattern QUOTED_SECRET = Pattern.compile(
+            "(?i)(\"[\\w-]*(?:password|secret|token|api[_-]?key)\"\\s*:\\s*)\"(?:[^\"\\\\]|\\\\.)*\"");
 
     private Masker() {
     }

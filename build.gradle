@@ -27,6 +27,8 @@ dependencies {
     runtimeOnly 'com.h2database:h2'
     // 대상 서비스의 DB 상태를 읽는다 (MariaDB)
     runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
+    // 대상 서비스의 Redis 상태를 읽는다
+    implementation 'redis.clients:jedis'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }

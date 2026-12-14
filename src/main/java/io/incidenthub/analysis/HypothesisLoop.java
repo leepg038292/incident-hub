@@ -56,7 +56,7 @@ public final class HypothesisLoop {
             "reason":{"type":"string"},\
             "citations":{"type":"array","maxItems":3,"items":{"type":"object","additionalProperties":false,\
             "required":["source","path","line","quote"],"properties":{\
-            "source":{"type":"string","enum":["code","diff","log","metric","db","thread"]},"path":{"type":"string"},\
+            "source":{"type":"string","enum":["code","diff","log","metric","db","thread","cache","container"]},"path":{"type":"string"},\
             "line":{"type":"integer"},"quote":{"type":"string"}}}},\
             "next_queries":{"type":"array","maxItems":3,"items":%s}}}""".formatted(QUERY_ITEM);
 
@@ -86,7 +86,7 @@ public final class HypothesisLoop {
                 // 반박도 이유와 근거를 보여야 잘못 지운 것을 사람이 잡을 수 있다.
                 out.append("  ").append(cut(f.reason(), 200)).append('\n');
                 for (Citation c : f.citations()) {
-                    out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.source().equals("metric") ? "지표" : c.source().equals("db") ? "DB 상태" : c.source().equals("thread") ? "스레드 덤프" : c.path()
+                    out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.source().equals("metric") ? "지표" : c.source().equals("db") ? "DB 상태" : c.source().equals("thread") ? "스레드 덤프" : c.source().equals("cache") ? "Redis 상태" : c.source().equals("container") ? "컨테이너 상태" : c.path()
                                     + (c.line() > 0 ? ":" + c.line() : " 변경 내역"))
                             .append(" `").append(cut(c.quote().strip(), 100)).append("`\n");
                 }

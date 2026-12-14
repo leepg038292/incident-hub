@@ -57,7 +57,8 @@ hub:
 |---|---|
 | git, logfile, prometheus, threaddump, mariadb | 이 틀로 옮김 |
 | sentry | 서비스별 도구가 아니라 알림을 받는 쪽이라 `hub.sentry`에 그대로 둠 |
-| redis, docker, 서비스용 라이브러리(actuator), cloudwatch, mysql, loki | 새로 만든다 |
+| redis, docker | 구현 |
+| 서비스용 라이브러리(actuator), cloudwatch, mysql, loki | 새로 만든다 |
 | HolmesGPT | 비교해 보고 결정. API 키 필요 |
 
 AI도 설정으로 고른다. 기본은 지금처럼 Claude 로그인, API 키를 채우면 API 사용(새로 만들어야 함).
