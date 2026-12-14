@@ -11,8 +11,10 @@ import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -80,35 +82,24 @@ public final class Evidence {
         return traceId != null;
     }
 
-    /** 지표를 문장으로 정리한 글. 여기서 옮긴 인용도 실재하는 근거다. */
-    private String metrics = "";
+    /** 연결 도구가 만든 글(출처 이름 → 글). 넣은 순서대로 보여주고, 여기서 옮긴 인용도 실재하는 근거다. */
+    private final Map<String, String> sections = new LinkedHashMap<>();
 
-    Evidence withMetrics(String text) {
-        metrics = text == null ? "" : text;
+    Evidence with(Map<String, String> found) {
+        found.forEach((source, text) -> sections.merge(source, text, String::concat));
         return this;
     }
 
-    /** 알림 직후에 찍은 DB 상태. 여기서 옮긴 인용도 실재하는 근거다. */
-    private String dbState = "";
-
-    Evidence withDbState(String text) {
-        dbState = text == null ? "" : text;
-        return this;
-    }
-
-    /** 알림 직후의 스레드 덤프 요약. 여기 나온 줄의 코드도 함께 준다. */
-    private String threads = "";
-
-    Evidence withThreads(String text) {
-        threads = text == null ? "" : text;
-        return this;
+    private String section(String source) {
+        return sections.getOrDefault(source, "");
     }
 
     /** 모델이 고르기 전에 코드가 모아 주는 것: 스택트레이스에 나온 코드, 그 파일의 최근 변경, 관련 로그 */
     public String initial() {
-        StringBuilder out = new StringBuilder(threads).append(dbState).append(metrics);
+        StringBuilder out = new StringBuilder();
+        sections.values().forEach(out::append);
         // 스택트레이스가 없는 장애는 덤프의 줄이 코드를 찾는 실마리다.
-        String stacks = incidentLog + "\n" + threads;
+        String stacks = incidentLog + "\n" + section("thread");
         if (logFlow && logFile != null && Files.isReadable(logFile)) {
             // 코드보다 앞에 둔다. 길이 제한에 걸려도 흐름은 남아야 한다.
             flow = Masker.mask(LogFlow.of(logFile, traceId, incidentLog), 6000);
@@ -218,9 +209,7 @@ public final class Evidence {
                 int to = Math.min(lines.size(), citation.line() + 3);
                 yield from < to && squeeze(String.join(" ", lines.subList(from, to))).contains(quote);
             }
-            case "metric" -> squeeze(metrics).contains(quote);
-            case "db" -> squeeze(dbState).contains(quote);
-            case "thread" -> squeeze(threads).contains(quote);
+            case "metric", "db", "thread" -> squeeze(section(citation.source())).contains(quote);
             case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
             case "log" -> squeeze(Masker.mask(incidentLog, 20000)).contains(quote)
                     || squeeze(flow).contains(quote)

@@ -39,7 +39,7 @@ public final class ThreadDumps {
             if (url.startsWith("file:")) {
                 return Files.readString(Path.of(url.substring(5)));
             }
-            RestClient client = RestClient.create();
+            RestClient client = Http.client();
             List<JsonNode> dumps = new ArrayList<>();
             for (int i = 0; i < SAMPLES; i++) {
                 if (i > 0) {

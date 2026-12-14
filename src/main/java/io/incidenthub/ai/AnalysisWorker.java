@@ -1,12 +1,10 @@
 package io.incidenthub.ai;
 
 import io.incidenthub.analysis.Analyzer;
-import io.incidenthub.analysis.DbHistory;
-import io.incidenthub.analysis.DbState;
-import io.incidenthub.analysis.ThreadDumps;
-import io.incidenthub.config.HubProperties;
+import io.incidenthub.connector.Connectors;
 import io.incidenthub.incident.Incident;
 import io.incidenthub.incident.IncidentService;
+import io.incidenthub.incident.Masker;
 import io.incidenthub.sentry.SentryEvents;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -15,7 +13,8 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -36,10 +35,9 @@ class AnalysisWorker {
     private final IncidentService incidents;
     private final ObjectProvider<Summarizer> summarizer;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
-    /** DB 상태는 앞 장애의 분석을 기다리지 않고 바로 찍는다. */
+    /** 지금 상태는 앞 장애의 분석을 기다리지 않고 바로 모은다. */
     private final ExecutorService snapshots = Executors.newSingleThreadExecutor();
-    private final HubProperties properties;
-    private final DbHistory history = new DbHistory();
+    private final Connectors connectors;
     private final ScheduledExecutorService sampler = Executors.newSingleThreadScheduledExecutor();
     private final Set<Long> running = ConcurrentHashMap.newKeySet();
 
@@ -47,25 +45,16 @@ class AnalysisWorker {
     private final Analyzer analyzer;
 
     AnalysisWorker(IncidentService incidents, ObjectProvider<Summarizer> summarizer,
-                   SentryEvents sentry, Analyzer analyzer, HubProperties properties) {
-        this.properties = properties;
+                   SentryEvents sentry, Analyzer analyzer, Connectors connectors) {
+        this.connectors = connectors;
         this.sentry = sentry;
         this.analyzer = analyzer;
         this.incidents = incidents;
         this.summarizer = summarizer;
-        // AI를 켰고 DB 계정이 있는 서비스만 주기적으로 본다.
+        // AI를 켠 경우에만 평소 상태를 본다.
         if (summarizer.getIfAvailable() != null) {
-            sampler.scheduleWithFixedDelay(this::sampleDbs, 0, 5, TimeUnit.SECONDS);
+            sampler.scheduleWithFixedDelay(connectors::tick, 0, 5, TimeUnit.SECONDS);
         }
-    }
-
-    private void sampleDbs() {
-        properties.services().forEach((name, target) -> {
-            var db = target.db();
-            if (db != null && db.url() != null && !db.url().isBlank() && !db.url().startsWith("file:")) {
-                history.observe(name, db.url(), db.user(), db.password());
-            }
-        });
     }
 
     @Scheduled(fixedDelayString = "${hub.ai.poll-delay:2s}")
@@ -76,14 +65,12 @@ class AnalysisWorker {
         }
         for (Long id : incidents.unanalyzed()) {
             if (running.add(id)) {
-                Future<?> threads = snapshots.submit(() -> snapshotThreads(id));
-                Future<?> snapshot = snapshots.submit(() -> snapshotDb(id));
+                Future<?> snapshot = snapshots.submit(() -> snapshot(id));
                 executor.submit(() -> {
                     try {
-                        threads.get(15, TimeUnit.SECONDS);
-                        snapshot.get(15, TimeUnit.SECONDS);
+                        snapshot.get(30, TimeUnit.SECONDS);
                     } catch (Exception e) {
-                        log.warn("스레드 덤프나 DB 상태 없이 계속합니다. incidentId={} {}", id, e.toString());
+                        log.warn("지금 상태 없이 계속합니다. incidentId={} {}", id, e.toString());
                     }
                     analyze(model, id);
                 });
@@ -112,24 +99,12 @@ class AnalysisWorker {
         }
     }
 
-    private void snapshotDb(long id) {
+    private void snapshot(long id) {
         incidents.find(id).ifPresent(incident -> {
-            var target = properties.services().get(incident.getService());
-            if (target != null && target.db() != null) {
-                var db = target.db();
-                incidents.saveDbState(id, DbState.describe(db.url(), db.user(), db.password())
-                        + history.describe(incident.getService(), Instant.now()));
-            }
-        });
-    }
-
-    private void snapshotThreads(long id) {
-        incidents.find(id).ifPresent(incident -> {
-            var target = properties.services().get(incident.getService());
-            if (target != null && target.threads() != null) {
-                incidents.saveThreadDump(id,
-                        ThreadDumps.describe(target.threads().url(), target.threads().appPackage()));
-            }
+            Map<String, String> found = new LinkedHashMap<>();
+            connectors.onAlert(incident.getService()).forEach((source, text) ->
+                    found.put(source, Masker.mask(text, connectors.maxLength(source))));
+            incidents.saveSnapshots(id, found);
         });
     }
 

@@ -33,4 +33,14 @@ class ThreadDumpsTest {
     void 읽지_못하면_확인_불가다() {
         assertThat(ThreadDumps.describe("http://127.0.0.1:1/actuator/threaddump", "a.")).contains("확인 불가");
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.Timeout(20)
+    void 응답하지_않는_앱은_기다리다_확인_불가로_둔다() throws Exception {
+        try (var silent = new java.net.ServerSocket(0)) {
+            String text = ThreadDumps.describe("http://localhost:" + silent.getLocalPort() + "/t", "com.x");
+
+            org.assertj.core.api.Assertions.assertThat(text).contains("확인 불가");
+        }
+    }
 }

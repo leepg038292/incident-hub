@@ -136,7 +136,7 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
             env['WAYTOEARTH_THREADDUMP'] = 'file:' + dump
         hub = os.path.expanduser(args.hub)
         hublog = os.path.join(OUT, f'hub-{case}{config}.log')
-        without = [] if config in 'JT' else [f'--hub.services.waytoearth.metrics.queries.{k}.expr=' for k in JVM_QUERIES]
+        without = [] if config in 'JT' else [f'--hub.services.waytoearth.connectors.prometheus.queries.{k}.expr=' for k in JVM_QUERIES]
         proc = subprocess.Popen(['java', '-jar', hub + '/build/libs/incident-hub-0.1.0-SNAPSHOT.jar', *without, '--hub.ai.timeout=180s'], cwd=hub,
                                 env=env, stdout=open(hublog, 'w'), stderr=subprocess.STDOUT)
 

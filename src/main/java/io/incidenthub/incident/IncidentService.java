@@ -338,14 +338,9 @@ public class IncidentService {
         tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> incident.sentryIssueId = issueId));
     }
 
-    public void saveDbState(long id, String state) {
+    public void saveSnapshots(long id, Map<String, String> snapshots) {
         tx.executeWithoutResult(status -> incidents.lockById(id)
-                .ifPresent(incident -> incident.dbState = Masker.mask(state, 3000)));
-    }
-
-    public void saveThreadDump(long id, String dump) {
-        tx.executeWithoutResult(status -> incidents.lockById(id)
-                .ifPresent(incident -> incident.threadDump = Masker.mask(dump, 4000)));
+                .ifPresent(incident -> incident.snapshots = jsonMapper.writeValueAsString(snapshots)));
     }
 
     public void saveTrace(long id, String trace, String traceId, String release) {

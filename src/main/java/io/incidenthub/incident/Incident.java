@@ -69,12 +69,9 @@ public class Incident {
     String traceId;
     /** 장애가 난 서버의 커밋 (Sentry release) */
     String releaseSha;
-    /** 알림 직후에 찍은 DB 상태 */
-    @Column(length = 3000)
-    String dbState;
-    /** 알림 직후에 찍은 스레드 덤프 요약 */
-    @Column(length = 4000)
-    String threadDump;
+    /** 알림 직후에 모은 상태. 출처 이름 → 글 (JSON) */
+    @Column(length = 30000)
+    String snapshots;
     /** 원인 분석 결과. 상황판에 그대로 붙인다. */
     @Column(length = 3000)
     String analysis;
@@ -121,8 +118,7 @@ public class Incident {
     public String getSentryIssueId() { return sentryIssueId; }
     public String getTrace() { return trace; }
     public String getTraceId() { return traceId; }
-    public String getDbState() { return dbState; }
-    public String getThreadDump() { return threadDump; }
+    public String getSnapshots() { return snapshots; }
     public String getRelease() { return releaseSha; }
     public String getAnalysis() { return analysis; }
     public String getAiSummary() { return aiSummary; }

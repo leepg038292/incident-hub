@@ -2,15 +2,19 @@ package io.incidenthub.analysis;
 
 import io.incidenthub.ai.Model;
 import io.incidenthub.config.HubProperties;
+import io.incidenthub.connector.Connectors;
 import io.incidenthub.incident.Incident;
 import io.incidenthub.incident.IncidentService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /** 장애 하나에 가설 검증을 돌리고 결과를 남긴다. 실패해도 복구 흐름은 그대로다. */
 @Component
@@ -23,9 +27,12 @@ public class Analyzer {
     private final IncidentService incidents;
     private final AnalysisRunRepository runs;
     private final JsonMapper jsonMapper;
+    private final Connectors connectors;
 
     public Analyzer(ObjectProvider<Model> model, HubProperties properties, IncidentService incidents,
-                    AnalysisRunRepository runs, JsonMapper jsonMapper) {
+                    AnalysisRunRepository runs, JsonMapper jsonMapper,
+                    Connectors connectors) {
+        this.connectors = connectors;
         this.model = model;
         this.properties = properties;
         this.incidents = incidents;
@@ -77,14 +84,23 @@ public class Analyzer {
     }
 
     private Evidence evidence(Incident incident) {
-        var target = properties.services().get(incident.getService());
-        return target == null
-                ? Evidence.of(null, null, null, null, log(incident), incident.getTraceId(), false, false)
-                : Evidence.of(target.repo(), target.ref(), incident.getRelease(), target.logFile(),
-                log(incident), incident.getTraceId(), properties.ai() == null || properties.ai().logFlow(),
-                properties.ai() == null || properties.ai().codeGraph())
-                .withMetrics(Metrics.describe(target.metrics(), incident.getFirstSeen()))
-                .withDbState(incident.getDbState())
-                .withThreads(incident.getThreadDump());
+        String service = incident.getService();
+        var git = connectors.active(service, "git");
+        String repo = git.map(g -> g.get("repo")).orElse(null);
+        String ref = git.map(g -> g.get("ref")).filter(r -> !r.isBlank()).orElse("HEAD");
+        String logFile = connectors.active(service, "logfile").map(l -> l.get("path")).orElse(null);
+        boolean known = properties.services().containsKey(service);
+        return Evidence.of(repo, ref, incident.getRelease(), logFile, log(incident), incident.getTraceId(),
+                        known && (properties.ai() == null || properties.ai().logFlow()),
+                        known && (properties.ai() == null || properties.ai().codeGraph()))
+                .with(snapshots(incident))
+                .with(connectors.onAnalysis(service, incident.getFirstSeen()));
+    }
+
+    /** 알림 직후에 저장해 둔 것. 저장할 때의 순서를 지킨다. */
+    private Map<String, String> snapshots(Incident incident) {
+        return incident.getSnapshots() == null ? Map.of()
+                : jsonMapper.readValue(incident.getSnapshots(), new TypeReference<LinkedHashMap<String, String>>() {
+        });
     }
 }

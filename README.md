@@ -70,6 +70,7 @@ API 키 없이 이 컴퓨터에 로그인된 Claude 구독 한도를 씁니다. 
 | 환경 변수 | 용도 |
 |---|---|
 | `HUB_ANALYSIS` | 기본 `false`. 장애 1건에 모델을 최대 12번 호출 |
+| `WAYTOEARTH_REF` | 분석에 읽을 커밋(기본 `HEAD`). 장애에 릴리스 정보가 있으면 그것을 우선 |
 | `WAYTOEARTH_REPO` | 대상 서비스의 git 저장소 경로. 커밋된 파일만 읽음 |
 | `WAYTOEARTH_LOG` | 대상 서비스의 로그 파일 |
 | `WAYTOEARTH_THREADDUMP` | 대상 서비스의 `/actuator/threaddump` 주소. 없으면 스레드 덤프를 보지 않음. 웨이투어스는 dev에서만 노출 |
@@ -108,5 +109,7 @@ API 키 없이 이 컴퓨터에 로그인된 Claude 구독 한도를 씁니다. 
 `from`, `to` 조건은 알림이 주지 않으면 첫 알림 1시간 전부터 마지막 알림까지로 채웁니다.
 
 ## 서비스 추가
+
+조사에 읽는 곳은 `hub.services.<서비스>.connectors`에 적습니다. 주소를 채운 것만 켜지고, 시작할 때 켜진 것과 꺼진 것이 로그에 남습니다. 자세한 것은 `docs/connector-design.md`.
 
 `application.yml`의 `hub.services`에 주소, 장애 유형, 조회 조건을 적고, 서비스는 규약의 API를 구현합니다.
