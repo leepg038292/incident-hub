@@ -119,7 +119,7 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
                if not k.startswith(('SLACK_', 'SENTRY_', 'WAYTOEARTH_', 'ANTHROPIC_', 'HUB_'))}
         a, b = secrets.token_hex(16), secrets.token_hex(16)
         env.update(PORT='8091', HUB_AI='claude-cli', HUB_ANALYSIS='true', HUB_ALERT_TOKEN=a, HUB_ADMIN_TOKEN=b,
-                   HUB_DB_URL='jdbc:h2:mem:compare', HUB_LOG_FLOW=flow, HUB_CODE_GRAPH=graph,
+                   HUB_DB_URL='jdbc:h2:mem:compare', HUB_AI_MODEL=os.environ.get('EVAL_MODEL', 'haiku'), HUB_LOG_FLOW=flow, HUB_CODE_GRAPH=graph,
                    WAYTOEARTH_REPO=repo, WAYTOEARTH_LOG=log)
         if config in 'MDJT':
             env['WAYTOEARTH_PROMETHEUS'] = 'http://127.0.0.1:8092'
@@ -137,7 +137,7 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
         hub = os.path.expanduser(args.hub)
         hublog = os.path.join(OUT, f'hub-{case}{config}.log')
         without = [] if config in 'JT' else [f'--hub.services.waytoearth.metrics.queries.{k}.expr=' for k in JVM_QUERIES]
-        proc = subprocess.Popen(['java', '-jar', hub + '/build/libs/incident-hub-0.1.0-SNAPSHOT.jar', *without], cwd=hub,
+        proc = subprocess.Popen(['java', '-jar', hub + '/build/libs/incident-hub-0.1.0-SNAPSHOT.jar', *without, '--hub.ai.timeout=180s'], cwd=hub,
                                 env=env, stdout=open(hublog, 'w'), stderr=subprocess.STDOUT)
 
         def call(path, token, body=None):
@@ -166,7 +166,7 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
                 i = call('/alerts', a, {'service': 'waytoearth', 'type': 'AITEST', 'dedupKey': f'run{run}',
                                         'message': message})['incidentId']
                 v = {}
-                while time.time() - start < 420:
+                while time.time() - start < 1200:
                     time.sleep(5)
                     v = call(f'/api/incidents/{i}', b)
                     if v.get('analysis') and v['analysis'] != '분석 중…':
