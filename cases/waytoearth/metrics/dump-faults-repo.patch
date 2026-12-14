@@ -1,0 +1,83 @@
+diff --git a/src/main/java/com/waytoearth/controller/v1/running/RunningController.java b/src/main/java/com/waytoearth/controller/v1/running/RunningController.java
+index 123c532..c4bc04c 100644
+--- a/src/main/java/com/waytoearth/controller/v1/running/RunningController.java
++++ b/src/main/java/com/waytoearth/controller/v1/running/RunningController.java
+@@ -71,6 +71,7 @@ public class RunningController {
+     public ResponseEntity<ApiResponse<RunningCompleteResponse>> complete(
+             @AuthUser AuthenticatedUser user,
+             @RequestBody RunningCompleteRequest request) {
++        com.waytoearth.service.running.RunningBadgeCache.refresh();
+         RunningCompleteResponse response = runningService.completeRunning(user, request);
+         return ResponseEntity.ok(ApiResponse.success(response, "러닝이 성공적으로 완료되었습니다."));
+     }
+diff --git a/src/main/java/com/waytoearth/service/running/RunningBadgeCache.java b/src/main/java/com/waytoearth/service/running/RunningBadgeCache.java
+new file mode 100644
+index 0000000..e347f24
+--- /dev/null
++++ b/src/main/java/com/waytoearth/service/running/RunningBadgeCache.java
+@@ -0,0 +1,24 @@
++package com.waytoearth.service.running;
++
++public final class RunningBadgeCache {
++
++    private static final Object LOCK = new Object();
++
++    private RunningBadgeCache() {
++    }
++
++    public static void refresh() {
++
++        synchronized (LOCK) {
++            reload();
++        }
++    }
++
++    private static void reload() {
++        try {
++            Thread.sleep(4000);
++        } catch (InterruptedException e) {
++            Thread.currentThread().interrupt();
++        }
++    }
++}
+diff --git a/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java b/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
+index 6bd71f2..4622deb 100644
+--- a/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
++++ b/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
+@@ -185,6 +185,8 @@ public class RunningServiceImpl implements RunningService {
+         RunningRecord record = runningRecordRepository.findBySessionIdWithLock(request.getSessionId())
+                 .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
+ 
++        RunningWeatherClient.attachWeather();
++
+         if (!record.getUser().getId().equals(authUser.getUserId())) {
+             throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
+         }
+diff --git a/src/main/java/com/waytoearth/service/running/RunningWeatherClient.java b/src/main/java/com/waytoearth/service/running/RunningWeatherClient.java
+new file mode 100644
+index 0000000..41a136e
+--- /dev/null
++++ b/src/main/java/com/waytoearth/service/running/RunningWeatherClient.java
+@@ -0,0 +1,22 @@
++package com.waytoearth.service.running;
++
++public final class RunningWeatherClient {
++
++    private static final Object LOCK = new Object();
++
++    private RunningWeatherClient() {
++    }
++
++    public static void attachWeather() {
++
++        requestWeatherApi();
++    }
++
++    private static void requestWeatherApi() {
++        try {
++            Thread.sleep(4000);
++        } catch (InterruptedException e) {
++            Thread.currentThread().interrupt();
++        }
++    }
++}

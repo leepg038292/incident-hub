@@ -23,7 +23,7 @@ public final class Evidence {
     public record Query(String tool, String arg, int line) implements Serializable {
     }
 
-    /** 근거로 인용한 곳. source는 code, diff, log, metric, db 중 하나다. */
+    /** 근거로 인용한 곳. source는 code, diff, log, metric, db, thread 중 하나다. */
     public record Citation(String source, String path, int line, String quote) implements Serializable {
     }
 
@@ -96,9 +96,19 @@ public final class Evidence {
         return this;
     }
 
+    /** 알림 직후의 스레드 덤프 요약. 여기 나온 줄의 코드도 함께 준다. */
+    private String threads = "";
+
+    Evidence withThreads(String text) {
+        threads = text == null ? "" : text;
+        return this;
+    }
+
     /** 모델이 고르기 전에 코드가 모아 주는 것: 스택트레이스에 나온 코드, 그 파일의 최근 변경, 관련 로그 */
     public String initial() {
-        StringBuilder out = new StringBuilder(dbState).append(metrics);
+        StringBuilder out = new StringBuilder(threads).append(dbState).append(metrics);
+        // 스택트레이스가 없는 장애는 덤프의 줄이 코드를 찾는 실마리다.
+        String stacks = incidentLog + "\n" + threads;
         if (logFlow && logFile != null && Files.isReadable(logFile)) {
             // 코드보다 앞에 둔다. 길이 제한에 걸려도 흐름은 남아야 한다.
             flow = Masker.mask(LogFlow.of(logFile, traceId, incidentLog), 6000);
@@ -106,7 +116,7 @@ public final class Evidence {
         }
         if (code != null && codeGraph) {
             List<String> frames = new ArrayList<>();
-            Matcher frame = FRAME.matcher(incidentLog);
+            Matcher frame = FRAME.matcher(stacks);
             while (frame.find()) {
                 String owner = frame.group(1).substring(frame.group(1).lastIndexOf('.') + 1);
                 frames.add(owner + "." + frame.group(2));
@@ -117,7 +127,7 @@ public final class Evidence {
         }
         if (code != null) {
             Set<String> seen = new LinkedHashSet<>();
-            Matcher frame = FRAME.matcher(incidentLog);
+            Matcher frame = FRAME.matcher(stacks);
             while (frame.find() && seen.size() < 3) {
                 String pkg = frame.group(1).contains(".")
                         ? frame.group(1).substring(0, frame.group(1).lastIndexOf('.')).replace('.', '/') + "/" : "";
@@ -210,6 +220,7 @@ public final class Evidence {
             }
             case "metric" -> squeeze(metrics).contains(quote);
             case "db" -> squeeze(dbState).contains(quote);
+            case "thread" -> squeeze(threads).contains(quote);
             case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
             case "log" -> squeeze(Masker.mask(incidentLog, 20000)).contains(quote)
                     || squeeze(flow).contains(quote)

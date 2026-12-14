@@ -1,0 +1,21 @@
+[스레드 덤프: 알림 직후 1초 간격 3번]
+■ 스레드 최대 20개, 3번 중 3번 관찰: BLOCKED, 지금 위치 com.waytoearth.service.running.RunningBadgeCache.refresh
+    at com.waytoearth.service.running.RunningBadgeCache.refresh(RunningBadgeCache.java:13)
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:74)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+  이 잠금을 쥔 스레드 http-nio-0.0.0.0-8080-exec-13: TIMED_WAITING, 지금 위치 java.lang.Thread.sleep0
+    at com.waytoearth.service.running.RunningBadgeCache.reload(RunningBadgeCache.java:19)
+    at com.waytoearth.service.running.RunningBadgeCache.refresh(RunningBadgeCache.java:13)
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:74)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 1개, 3번 중 3번 관찰: TIMED_WAITING, 지금 위치 java.lang.Thread.sleep0
+    at com.waytoearth.service.running.RunningBadgeCache.reload(RunningBadgeCache.java:19)
+    at com.waytoearth.service.running.RunningBadgeCache.refresh(RunningBadgeCache.java:13)
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:74)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 1개, 3번 중 3번 관찰: RUNNABLE, 지금 위치 sun.management.ThreadImpl.dumpThreads0
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)

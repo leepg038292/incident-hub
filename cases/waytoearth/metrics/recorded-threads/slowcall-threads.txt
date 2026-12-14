@@ -1,0 +1,15 @@
+[스레드 덤프: 알림 직후 1초 간격 3번]
+■ 스레드 최대 1개, 3번 중 3번 관찰: RUNNABLE, 지금 위치 sun.management.ThreadImpl.dumpThreads0
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 1개, 3번 중 3번 관찰: TIMED_WAITING, 지금 위치 java.lang.Thread.sleep0
+    at com.waytoearth.service.running.RunningWeatherClient.requestWeatherApi(RunningWeatherClient.java:17)
+    at com.waytoearth.service.running.RunningWeatherClient.attachWeather(RunningWeatherClient.java:12)
+    at com.waytoearth.service.running.RunningServiceImpl.completeRunning(RunningServiceImpl.java:188)
+    at com.waytoearth.controller.v1.running.RunningController.complete(RunningController.java:75)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)
+■ 스레드 최대 1개, 3번 중 2번 관찰: TIMED_WAITING, 지금 위치 jdk.internal.misc.Unsafe.park
+    at com.waytoearth.controller.v1.running.RunningController.start(RunningController.java:35)
+    at com.waytoearth.config.jwt.JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:69)
+    at com.waytoearth.config.web.TraceIdFilter.doFilterInternal(TraceIdFilter.java:37)

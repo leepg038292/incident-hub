@@ -1,0 +1,1 @@
+-15:46:09.052 -ERROR [b8440c52dd28654f74e499ac0f709e29,98bf26a098250c05] [0.0-8080-exec-8] o.h.engine.jdbc.spi.SqlExceptionHelper   : HikariPool-1 - Connection is not available, request timed out after 1500ms (total=3, active=3, idle=0, waiting=0)

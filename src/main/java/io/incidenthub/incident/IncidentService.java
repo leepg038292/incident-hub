@@ -343,6 +343,11 @@ public class IncidentService {
                 .ifPresent(incident -> incident.dbState = Masker.mask(state, 3000)));
     }
 
+    public void saveThreadDump(long id, String dump) {
+        tx.executeWithoutResult(status -> incidents.lockById(id)
+                .ifPresent(incident -> incident.threadDump = Masker.mask(dump, 4000)));
+    }
+
     public void saveTrace(long id, String trace, String traceId, String release) {
         tx.executeWithoutResult(status -> incidents.lockById(id).ifPresent(incident -> {
             incident.trace = Masker.mask(trace, 8000);

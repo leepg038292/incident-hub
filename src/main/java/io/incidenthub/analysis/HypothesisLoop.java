@@ -56,7 +56,7 @@ public final class HypothesisLoop {
             "reason":{"type":"string"},\
             "citations":{"type":"array","maxItems":3,"items":{"type":"object","additionalProperties":false,\
             "required":["source","path","line","quote"],"properties":{\
-            "source":{"type":"string","enum":["code","diff","log","metric","db"]},"path":{"type":"string"},\
+            "source":{"type":"string","enum":["code","diff","log","metric","db","thread"]},"path":{"type":"string"},\
             "line":{"type":"integer"},"quote":{"type":"string"}}}},\
             "next_queries":{"type":"array","maxItems":3,"items":%s}}}""".formatted(QUERY_ITEM);
 
@@ -87,7 +87,7 @@ public final class HypothesisLoop {
                 }
                 out.append("  ").append(cut(f.reason(), 200)).append('\n');
                 for (Citation c : f.citations()) {
-                    out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.source().equals("metric") ? "지표" : c.source().equals("db") ? "DB 상태" : c.path()
+                    out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.source().equals("metric") ? "지표" : c.source().equals("db") ? "DB 상태" : c.source().equals("thread") ? "스레드 덤프" : c.path()
                                     + (c.line() > 0 ? ":" + c.line() : " 변경 내역"))
                             .append(" `").append(cut(c.quote().strip(), 100)).append("`\n");
                 }

@@ -72,6 +72,9 @@ public class Incident {
     /** 알림 직후에 찍은 DB 상태 */
     @Column(length = 3000)
     String dbState;
+    /** 알림 직후에 찍은 스레드 덤프 요약 */
+    @Column(length = 4000)
+    String threadDump;
     /** 원인 분석 결과. 상황판에 그대로 붙인다. */
     @Column(length = 3000)
     String analysis;
@@ -119,6 +122,7 @@ public class Incident {
     public String getTrace() { return trace; }
     public String getTraceId() { return traceId; }
     public String getDbState() { return dbState; }
+    public String getThreadDump() { return threadDump; }
     public String getRelease() { return releaseSha; }
     public String getAnalysis() { return analysis; }
     public String getAiSummary() { return aiSummary; }

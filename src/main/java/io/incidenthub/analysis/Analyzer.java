@@ -84,6 +84,7 @@ public class Analyzer {
                 log(incident), incident.getTraceId(), properties.ai() == null || properties.ai().logFlow(),
                 properties.ai() == null || properties.ai().codeGraph())
                 .withMetrics(Metrics.describe(target.metrics(), incident.getFirstSeen()))
-                .withDbState(incident.getDbState());
+                .withDbState(incident.getDbState())
+                .withThreads(incident.getThreadDump());
     }
 }

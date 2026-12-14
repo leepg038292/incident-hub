@@ -4,6 +4,7 @@
 DB 상태는 PROCESS 권한만 가진 hub_ro 계정으로 읽는다(미리 만들어 둔다).
 lockpast: 잠금이 알림 40초 전에 풀린 경우.
 cpu: 다른 프로그램이 CPU를 다 씀. gc: 메모리 누수. blocked: synchronized 하나에 요청이 줄을 섬.
+slowcall: DB 트랜잭션 안에서 느린 외부 호출(dump-faults-repo.patch와 켜고 끄는 코드를 넣은 복사본).
 gc와 blocked는 --wte에 장애 코드를 넣은 복사본(FAULT_FILE을 읽는 Fault 클래스)을 준다.
 사용: python3 record.py <surge|lock|lockpast> --wte <웨이투어스 폴더> --env env.sh --socket db.sock --out <폴더>
 """
@@ -11,7 +12,7 @@ import argparse, base64, hashlib, hmac, json, os, re, signal, subprocess, thread
 import urllib.parse, urllib.request
 
 p = argparse.ArgumentParser()
-p.add_argument('case', choices=['surge', 'lock', 'lockpast', 'cpu', 'gc', 'blocked'])
+p.add_argument('case', choices=['surge', 'lock', 'lockpast', 'cpu', 'gc', 'blocked', 'slowcall'])
 p.add_argument('--hogs', type=int, default=200, help='cpu 장애에서 띄우는 바쁜 프로세스 수')
 p.add_argument('--baseline', type=int, default=360, help='평소 트래픽을 보내는 초. 7분 미만이면 평소 값이 모자란다')
 for name in ('wte', 'env', 'socket', 'out'):
@@ -139,7 +140,7 @@ try:
         hammer(users, stop)
     elif args.case == 'cpu':
         hogs = [subprocess.Popen(['sh', '-c', 'while :; do :; done']) for _ in range(args.hogs)]
-    elif args.case in ('gc', 'blocked'):
+    elif args.case in ('gc', 'blocked', 'slowcall'):
         open(fault_file, 'w').write(args.case)
         if args.case == 'gc':
             POINTS[0] = 1500  # 요청 수는 그대로, 요청마다 메모리를 많이 쓰게 한다.
@@ -159,6 +160,12 @@ try:
     alert_at = int(time.time())
     state = watcher.communicate(timeout=60)[0].decode('utf-8')
     open(os.path.join(OUT, f'{args.case}-db.txt'), 'w', encoding='utf-8').write(state)
+    threads = subprocess.run(
+        ['java', '-Dstdout.encoding=UTF-8', '-cp', HUB_JAR, '-Dloader.main=io.incidenthub.analysis.ThreadDumps',
+         'org.springframework.boot.loader.launch.PropertiesLauncher', BASE + '/actuator/threaddump', 'com.waytoearth'],
+        capture_output=True, encoding='utf-8', check=True).stdout
+    open(os.path.join(OUT, f'{args.case}-threads.txt'), 'w', encoding='utf-8').write(threads)
+    print(threads, flush=True)
     print(state, flush=True)
     text = open(log_path, errors='replace').read()
     open(os.path.join(OUT, f'{args.case}-until-alert.log'), 'w').write(text[:before] + text[before:][:600_000])

@@ -72,6 +72,7 @@ API 키 없이 이 컴퓨터에 로그인된 Claude 구독 한도를 씁니다. 
 | `HUB_ANALYSIS` | 기본 `false`. 장애 1건에 모델을 최대 12번 호출 |
 | `WAYTOEARTH_REPO` | 대상 서비스의 git 저장소 경로. 커밋된 파일만 읽음 |
 | `WAYTOEARTH_LOG` | 대상 서비스의 로그 파일 |
+| `WAYTOEARTH_THREADDUMP` | 대상 서비스의 `/actuator/threaddump` 주소. 없으면 스레드 덤프를 보지 않음. 웨이투어스는 dev에서만 노출 |
 | `WAYTOEARTH_PROMETHEUS` | 대상 서비스를 수집하는 Prometheus 주소. 없으면 지표를 보지 않음. 조회 식은 `application.yml` |
 | `WAYTOEARTH_DB_URL`, `_USER`, `_PASSWORD` | 대상 서비스 DB의 읽기 전용 계정(PROCESS 권한). 주소는 `jdbc:mariadb://호스트:포트/`처럼 DB 이름 없이. 없으면 DB 상태를 보지 않음 |
 | `HUB_LOG_FLOW` | 기본 `true`. 로그를 요청 흐름, 같은 대상의 기록, 앞뒤 에러로 정리 |

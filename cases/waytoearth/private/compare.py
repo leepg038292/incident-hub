@@ -2,7 +2,7 @@
 
 사용: python3 compare.py --hub <incident-hub 폴더> --results <run.py 결과 폴더> --repo1 <버그 커밋 저장소> \
         --repo <대상 저장소> --out <출력 폴더> [--cases 123] [--configs ABC] [--runs 3]
-A: 트레이스 ID가 든 마지막 40줄만 (이전 방식), B: A + 로그 흐름, C: B + 코드 연결, M: C + 지표, D: M + DB 상태, J: D + JVM 지표(CPU, 힙, GC, 스레드)
+A: 트레이스 ID가 든 마지막 40줄만 (이전 방식), B: A + 로그 흐름, C: B + 코드 연결, M: C + 지표, D: M + DB 상태, J: D + JVM 지표(CPU, 힙, GC, 스레드), T: J + 스레드 덤프
 지표 사고(surge, lock)는 record.py가 저장한 폴더를 --results로 주고 --cases surge,lock --configs MD.
 저장해 둔 Prometheus 값은 이 스크립트가 흉내 서버로 다시 내준다.
 """
@@ -20,7 +20,7 @@ for name in ('hub', 'results', 'repo1', 'repo', 'out'):  # 허브는 다른 폴�
     setattr(args, name, os.path.abspath(os.path.expanduser(getattr(args, name))))
 OUT = args.out
 os.makedirs(OUT, exist_ok=True)
-CONFIGS = {'A': ('false', 'false'), 'B': ('true', 'false'), 'C': ('true', 'true'), 'M': ('true', 'true'), 'D': ('true', 'true'), 'J': ('true', 'true')}
+CONFIGS = {'A': ('false', 'false'), 'B': ('true', 'false'), 'C': ('true', 'true'), 'M': ('true', 'true'), 'D': ('true', 'true'), 'J': ('true', 'true'), 'T': ('true', 'true')}
 JVM_QUERIES = ('appCpu', 'hostCpu', 'heap', 'gcPause', 'threads', 'blocked')
 ENTRY = re.compile(r'^-?\d\d:\d\d:\d\d')
 
@@ -121,17 +121,22 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
         env.update(PORT='8091', HUB_AI='claude-cli', HUB_ANALYSIS='true', HUB_ALERT_TOKEN=a, HUB_ADMIN_TOKEN=b,
                    HUB_DB_URL='jdbc:h2:mem:compare', HUB_LOG_FLOW=flow, HUB_CODE_GRAPH=graph,
                    WAYTOEARTH_REPO=repo, WAYTOEARTH_LOG=log)
-        if config in 'MDJ':
+        if config in 'MDJT':
             env['WAYTOEARTH_PROMETHEUS'] = 'http://127.0.0.1:8092'
-        if config in 'DJ':  # 녹화할 때 찍어 둔 DB 상태를 그대로 준다.
+        if config in 'DJT':  # 녹화할 때 찍어 둔 DB 상태를 그대로 준다.
             state = os.path.join(os.path.expanduser(args.results), f'{case}-db.txt')
             if not os.path.exists(state):
                 raise SystemExit(f'{state} 없음')
             state_copy = os.path.join(OUT, f'{case}-db-shifted.txt')
             env['WAYTOEARTH_DB_URL'] = 'file:' + state_copy
+        if config == 'T':
+            dump = os.path.join(os.path.expanduser(args.results), f'{case}-threads.txt')
+            if not os.path.exists(dump):
+                raise SystemExit(f'{dump} 없음')
+            env['WAYTOEARTH_THREADDUMP'] = 'file:' + dump
         hub = os.path.expanduser(args.hub)
         hublog = os.path.join(OUT, f'hub-{case}{config}.log')
-        without = [] if config == 'J' else [f'--hub.services.waytoearth.metrics.queries.{k}.expr=' for k in JVM_QUERIES]
+        without = [] if config in 'JT' else [f'--hub.services.waytoearth.metrics.queries.{k}.expr=' for k in JVM_QUERIES]
         proc = subprocess.Popen(['java', '-jar', hub + '/build/libs/incident-hub-0.1.0-SNAPSHOT.jar', *without], cwd=hub,
                                 env=env, stdout=open(hublog, 'w'), stderr=subprocess.STDOUT)
 
@@ -156,7 +161,7 @@ for case in (list(args.cases) if args.cases.isdigit() else args.cases.split(',')
                 if record:
                     open(log, 'w').write(shifted(raw_log, record['alertAt']))
                     message = shifted(raw_message, record['alertAt'])
-                    if config in 'DJ':
+                    if config in 'DJT':
                         open(state_copy, 'w').write(shifted_state(open(state).read(), record['alertAt']))
                 i = call('/alerts', a, {'service': 'waytoearth', 'type': 'AITEST', 'dedupKey': f'run{run}',
                                         'message': message})['incidentId']

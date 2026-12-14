@@ -50,7 +50,11 @@ public record HubProperties(
                          @DefaultValue("true") boolean recoverable,
                          @DefaultValue Map<String, IncidentType> types,
                          String repo, @DefaultValue("HEAD") String ref, String logFile,
-                         Metrics metrics, Db db) {
+                         Metrics metrics, Db db, Threads threads) {
+    }
+
+    /** Actuator의 threaddump 주소. appPackage로 시작하는 줄만 앱 코드로 본다. url이 비어 있으면 보지 않는다. */
+    public record Threads(String url, String appPackage) {
     }
 
     /** 읽기 전용 계정. url이 비어 있으면 DB 상태를 보지 않는다. */

@@ -3,6 +3,7 @@ package io.incidenthub.ai;
 import io.incidenthub.analysis.Analyzer;
 import io.incidenthub.analysis.DbHistory;
 import io.incidenthub.analysis.DbState;
+import io.incidenthub.analysis.ThreadDumps;
 import io.incidenthub.config.HubProperties;
 import io.incidenthub.incident.Incident;
 import io.incidenthub.incident.IncidentService;
@@ -75,12 +76,14 @@ class AnalysisWorker {
         }
         for (Long id : incidents.unanalyzed()) {
             if (running.add(id)) {
+                Future<?> threads = snapshots.submit(() -> snapshotThreads(id));
                 Future<?> snapshot = snapshots.submit(() -> snapshotDb(id));
                 executor.submit(() -> {
                     try {
+                        threads.get(15, TimeUnit.SECONDS);
                         snapshot.get(15, TimeUnit.SECONDS);
                     } catch (Exception e) {
-                        log.warn("DB 상태 없이 계속합니다. incidentId={} {}", id, e.toString());
+                        log.warn("스레드 덤프나 DB 상태 없이 계속합니다. incidentId={} {}", id, e.toString());
                     }
                     analyze(model, id);
                 });
@@ -116,6 +119,16 @@ class AnalysisWorker {
                 var db = target.db();
                 incidents.saveDbState(id, DbState.describe(db.url(), db.user(), db.password())
                         + history.describe(incident.getService(), Instant.now()));
+            }
+        });
+    }
+
+    private void snapshotThreads(long id) {
+        incidents.find(id).ifPresent(incident -> {
+            var target = properties.services().get(incident.getService());
+            if (target != null && target.threads() != null) {
+                incidents.saveThreadDump(id,
+                        ThreadDumps.describe(target.threads().url(), target.threads().appPackage()));
             }
         });
     }

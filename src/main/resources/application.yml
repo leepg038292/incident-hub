@@ -46,6 +46,10 @@ hub:
       # 원인 분석에 쓸 대상 서비스의 git 저장소와 로그 파일 (읽기만 한다). 비우면 쓰지 않는다.
       repo: ${WAYTOEARTH_REPO:}
       log-file: ${WAYTOEARTH_LOG:}
+      threads:
+        # Actuator의 /actuator/threaddump 주소. 비우면 보지 않는다. 인증 없이 열려 있으면 운영에는 쓰지 않는다.
+        url: ${WAYTOEARTH_THREADDUMP:}
+        app-package: com.waytoearth
       db:
         # 읽기 전용 계정(PROCESS 권한). 주소에 DB 이름은 넣지 않는다. 비우면 DB 상태를 보지 않는다.
         url: ${WAYTOEARTH_DB_URL:}
