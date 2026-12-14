@@ -128,7 +128,10 @@ public final class DbState {
         Map<Trx, List<Trx>> roots = blockers(sql, open);
         long waiting = open.values().stream().filter(t -> t.state().equals("LOCK WAIT")).count();
         StringBuilder out = new StringBuilder()
-                .append("열린 트랜잭션 ").append(open.size()).append("개, 잠금을 기다리는 트랜잭션 ").append(waiting).append("개\n");
+                .append("열린 트랜잭션 ").append(open.size()).append("개")
+                // 방금 시작한 것을 오래 붙잡은 것으로 읽지 않게 나이를 적는다.
+                .append(open.isEmpty() ? "" : "(가장 오래된 것 " + open.values().stream().mapToLong(Trx::age).max().orElse(0) + "초째)")
+                .append(", 잠금을 기다리는 트랜잭션 ").append(waiting).append("개\n");
         if (roots.isEmpty()) {
             out.append("조회한 순간에는 잠금 대기가 없었음\n");
         }

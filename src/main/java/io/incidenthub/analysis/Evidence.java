@@ -116,7 +116,6 @@ public final class Evidence {
             out.append(around);
         }
         if (code != null) {
-            out.append("[저장소 커밋 ").append(code.ref()).append("]\n");
             Set<String> seen = new LinkedHashSet<>();
             Matcher frame = FRAME.matcher(incidentLog);
             while (frame.find() && seen.size() < 3) {
@@ -124,6 +123,9 @@ public final class Evidence {
                         ? frame.group(1).substring(0, frame.group(1).lastIndexOf('.')).replace('.', '/') + "/" : "";
                 String file = code.resolve(pkg + frame.group(3));
                 if (file != null && seen.add(file)) {
+                    if (seen.size() == 1) {
+                        out.append("[저장소 커밋 ").append(code.ref()).append("]\n");
+                    }
                     out.append("[코드] ").append(code.read(file, Integer.parseInt(frame.group(4)), 15));
                 }
             }
