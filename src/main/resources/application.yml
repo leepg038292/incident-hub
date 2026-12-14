@@ -2,6 +2,9 @@ server:
   port: ${PORT:8090}
 
 spring:
+  # 실행하는 폴더에 hub.yml이 있으면 읽는다. 겹치는 값은 hub.yml이 이긴다(환경 변수는 그보다 위).
+  config:
+    import: optional:file:./hub.yml
   datasource:
     url: ${HUB_DB_URL:jdbc:h2:file:./data/incident-hub}
   jpa:
@@ -82,7 +85,7 @@ hub:
           token: ${WAYTOEARTH_PROMETHEUS_TOKEN:}
           user: ${WAYTOEARTH_PROMETHEUS_USER:}
           password: ${WAYTOEARTH_PROMETHEUS_PASSWORD:}
-          queries:
+          queries: &prometheus-queries
             requests: {name: 초당 HTTP 요청 수, expr: 'sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[1m]))', min-change: 1}
             errors5xx: {name: HTTP 5xx 비율, expr: 'sum(rate(http_server_requests_seconds_count{status=~"5.."}[1m])) / sum(rate(http_server_requests_seconds_count[1m]))', min-change: 0.05}
             latency: {name: 평균 응답 시간(초), expr: 'sum(rate(http_server_requests_seconds_sum{uri!~"/actuator.*"}[1m])) / sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[1m]))', min-change: 0.3}
@@ -119,3 +122,5 @@ hub:
         LOST:
           conditions: [from, to]
           lookback: 1h
+  # 서비스에 prometheus 조회 식을 적지 않으면 이것을 쓴다(Spring Boot 기본 지표 이름).
+  default-prometheus-queries: *prometheus-queries

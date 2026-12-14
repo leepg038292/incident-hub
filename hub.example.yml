@@ -1,0 +1,61 @@
+# hub.yml 예시. 이 파일을 hub.yml로 복사하고, 쓰는 것만 주석(#)을 풀어 채운다.
+# hub.yml은 git에 올라가지 않는다.
+#
+# 비밀번호와 키는 여기에 직접 적지 말고 아래 중 하나로 적는다.
+#   ${DB_PASSWORD}            환경 변수
+#   ssm:/shop/db-password     AWS SSM
+#   secretsmanager:shop/db    AWS Secrets Manager
+#   secret-file:/run/secrets/db   파일
+
+hub:
+  services:
+    shop:                               # 서비스 이름 (원하는 이름)
+      base-url: http://localhost:8080/v1/admin   # 영향 조회·복구 API
+      token: ${SHOP_TOKEN:}
+      recoverable: false                # 복구 버튼 없이 분석만 하면 false
+      types:
+        ERROR:                          # 알림의 장애 유형 이름
+          lookback: 1h
+      # disabled: redis,kafka           # 값이 있어도 끄기
+      connectors:
+
+        # --- 코드, 로그 ---
+        # git:        {repo: /path/to/repo, ref: HEAD}
+        # github:     {repo: owner/name, token: '${GITHUB_TOKEN:}'}
+        # logfile:    {path: /var/log/shop/app.log}
+        # loki:       {url: 'http://loki:3100', query: '{app="shop"}'}
+
+        # --- 앱, JVM, 지표 ---
+        # actuator:   {url: 'http://localhost:8080/actuator'}
+        # threaddump: {url: 'http://localhost:8080/actuator/threaddump', app-package: com.example.shop}
+        # prometheus: {url: 'http://localhost:9090'}     # 조회 식을 안 적으면 Spring Boot 기본 식
+
+        # --- DB (읽기 전용 계정) ---
+        # mariadb:    {url: 'jdbc:mariadb://localhost:3306/', user: reader, password: '${DB_PASSWORD}'}
+        # mysql:      {url: 'jdbc:mysql://localhost:3306/shop', user: reader, password: '${DB_PASSWORD}'}
+        # postgres:   {url: 'jdbc:postgresql://localhost:5432/shop', user: reader, password: '${DB_PASSWORD}'}
+        # mongodb:    {url: 'mongodb://localhost:27017', user: reader, password: '${MONGO_PASSWORD}'}
+
+        # --- 캐시, 메시지 큐, 검색 ---
+        # redis:      {url: 'redis://localhost:6379', password: '${REDIS_PASSWORD:}'}
+        # kafka:      {bootstrap-servers: 'localhost:9092'}
+        #             # 인증: security-protocol, sasl-mechanism, user, password, truststore, truststore-password
+        # rabbitmq:   {url: 'http://localhost:15672', user: monitor, password: '${RABBIT_PASSWORD}'}
+        # elasticsearch: {url: 'http://localhost:9200'}
+
+        # --- 서버, 네트워크, 컨테이너, 클라우드 ---
+        # server:     {disks: /}
+        # healthcheck: {targets: 'http://localhost:8080/actuator/health,tcp://localhost:3306'}
+        # docker:     {containers: 'shop-app,shop-db'}
+        # kubernetes: {namespace: shop}
+        # cloudwatch: {log-group: /shop/app, region: ap-northeast-2}
+        # datadog:    {api-key: '${DD_API_KEY}', app-key: '${DD_APP_KEY}'}
+        # sentry-issues: {token: '${SENTRY_TOKEN}', org: my-org, project: shop}
+
+        # --- 목록에 없는 것 ---
+        # http:
+        #   urls: {payment: 'https://status.example.com/api/v2/status.json'}
+        #   headers: {Authorization: '${STATUS_TOKEN:}'}
+        # command:
+        #   commands:
+        #     nginx: [tail, -n, '20', /var/log/nginx/error.log]

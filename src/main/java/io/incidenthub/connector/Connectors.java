@@ -79,7 +79,7 @@ public class Connectors {
 
     private List<String> missing(String service, Connector c) {
         Settings settings = settings(service, c);
-        return c.requiredSettings().stream().filter(key -> settings.get(key).isBlank()).toList();
+        return c.requiredSettings().stream().filter(key -> !settings.has(key)).toList();
     }
 
     State state(String service, Connector c) {

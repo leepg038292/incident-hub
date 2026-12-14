@@ -48,8 +48,9 @@ class PrometheusConnector implements Connector {
 
     @Override
     public String onAnalysis(String service, Settings settings, Instant alertAt) {
-        Map<String, HubProperties.Query> queries = settings
-                .bind("queries", Bindable.mapOf(String.class, HubProperties.Query.class)).orElse(Map.of());
+        var type = Bindable.mapOf(String.class, HubProperties.Query.class);
+        Map<String, HubProperties.Query> queries = settings.bind("queries", type)
+                .or(() -> settings.global("default-prometheus-queries", type)).orElse(Map.of());
         return queries.isEmpty() ? ""
                 : Metrics.describe(new HubProperties.Metrics(settings.get("url"), queries), alertAt,
                 Http.authorized(settings));

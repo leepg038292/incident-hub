@@ -40,6 +40,15 @@
 | 범용 | http | urls, headers | 적은 주소의 응답 | 흉내 서버 |
 | | command | commands | 적은 명령의 출력 | 로컬 명령 |
 
+### 설정 파일
+
+```bash
+cp hub.example.yml hub.yml   # 쓰는 것만 주석을 풀어 채운다
+java -jar build/libs/incident-hub-*.jar   # hub.yml이 있는 폴더에서 실행
+```
+
+다른 위치의 파일은 `SPRING_CONFIG_ADDITIONAL_LOCATION=file:/path/hub.yml`로 지정합니다. 빌드에서 뺄 라이브러리는 `gradle.properties`에 `without=kafka,mongodb`로 적어 둘 수 있습니다.
+
 ### 켜고 끄기
 
 - 첫 번째 설정 값을 비우면 꺼집니다.

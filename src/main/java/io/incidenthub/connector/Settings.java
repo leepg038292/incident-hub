@@ -21,6 +21,17 @@ public final class Settings {
         return bind(key, Bindable.of(String.class)).orElse("");
     }
 
+    /** 값이 채워져 있는지. http의 urls나 command의 commands처럼 묶음으로 적는 설정도 있다. */
+    public boolean has(String key) {
+        return !get(key).isBlank()
+                || !bind(key, Bindable.mapOf(String.class, Object.class)).map(java.util.Map::isEmpty).orElse(true);
+    }
+
+    /** 서비스와 상관없는 hub.&lt;key&gt; 값. 서비스에 적지 않았을 때의 기본값에 쓴다. */
+    public <T> Optional<T> global(String key, Bindable<T> type) {
+        return Optional.ofNullable(binder.bind("hub." + key, type).orElse(null));
+    }
+
     public <T> Optional<T> bind(String key, Bindable<T> type) {
         return Optional.ofNullable(binder.bind(prefix + key, type).orElse(null));
     }

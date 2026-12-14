@@ -67,6 +67,23 @@ class ConnectorsTest {
         assertThat(connectors().leftOut("shop")).containsExactly("kafka");
     }
 
+    @Test
+    void 묶음으로_적는_설정도_채운_것으로_본다() {
+        Connector http = new Connector() {
+            public String id() {
+                return "http";
+            }
+
+            public List<String> requiredSettings() {
+                return List.of("urls");
+            }
+        };
+        var connectors = connectors(http);
+        assertThat(connectors.state("shop", http)).isEqualTo(Connectors.State.꺼짐);
+        set("http", "urls.status", "http://localhost");
+        assertThat(connectors.state("shop", http)).isEqualTo(Connectors.State.켜짐);
+    }
+
     private void set(String connector, String key, String value) {
         env.setProperty("hub.services.shop.connectors." + connector + "." + key, value);
     }
