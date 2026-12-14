@@ -1,0 +1,1302 @@
+diff --git a/src/main/java/com/waytoearth/controller/v1/running/RunningController.java b/src/main/java/com/waytoearth/controller/v1/running/RunningController.java
+index 123c532..91c3edc 100644
+--- a/src/main/java/com/waytoearth/controller/v1/running/RunningController.java
++++ b/src/main/java/com/waytoearth/controller/v1/running/RunningController.java
+@@ -1,146 +1,147 @@
+-package com.waytoearth.controller.v1.running;
+-
+-
+-import com.waytoearth.dto.request.running.*;
+-import com.waytoearth.dto.response.common.ApiResponse;
+-import com.waytoearth.dto.response.common.CursorPageResponse;
+-import com.waytoearth.dto.response.common.PagedResponse;
+-import com.waytoearth.dto.response.running.*;
+-import com.waytoearth.security.AuthUser;
+-import com.waytoearth.security.AuthenticatedUser;
+-import com.waytoearth.service.running.RunningService;
+-import io.swagger.v3.oas.annotations.Operation;
+-import io.swagger.v3.oas.annotations.Parameter;
+-import io.swagger.v3.oas.annotations.tags.Tag;
+-import lombok.RequiredArgsConstructor;
+-import org.springframework.data.domain.Page;
+-import org.springframework.data.domain.PageRequest;
+-import org.springframework.data.domain.Pageable;
+-import org.springframework.http.ResponseEntity;
+-import org.springframework.web.bind.annotation.*;
+-
+-@Tag(name = "러닝 기록 API", description = "러닝 시작, 업데이트, 완료 및 기록 조회 관련 API")
+-@RestController
+-@RequestMapping("/v1/running")
+-@RequiredArgsConstructor
+-public class RunningController {
+-
+-    private final RunningService runningService;
+-
+-    @Operation(summary = "러닝 시작")
+-    @PostMapping("/start")
+-    public ResponseEntity<ApiResponse<RunningStartResponse>> start(
+-            @AuthUser AuthenticatedUser user,
+-            @RequestBody RunningStartRequest request) {
+-        RunningStartResponse response = runningService.startRunning(user, request);
+-        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 성공적으로 시작되었습니다."));
+-    }
+-
+-    @Operation(summary = "러닝 중 주기 업데이트")
+-    @PostMapping("/update")
+-    public ResponseEntity<ApiResponse<RunningUpdateResponse>> update(
+-            @AuthUser AuthenticatedUser user,
+-            @RequestBody RunningUpdateRequest request) {
+-        runningService.updateRunning(user, request);
+-        RunningUpdateResponse response = new RunningUpdateResponse(true);
+-        return ResponseEntity.ok(ApiResponse.success(response, "러닝 데이터가 성공적으로 업데이트되었습니다."));
+-    }
+-
+-    @Operation(summary = "러닝 일시정지")
+-    @PostMapping("/pause")
+-    public ResponseEntity<ApiResponse<RunningPauseResumeResponse>> pause(
+-            @AuthUser AuthenticatedUser user,
+-            @RequestBody RunningPauseResumeRequest request) {
+-        runningService.pauseRunning(user, request);
+-        RunningPauseResumeResponse response = new RunningPauseResumeResponse(true, "PAUSED");
+-        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 일시정지되었습니다."));
+-    }
+-
+-    @Operation(summary = "러닝 재개")
+-    @PostMapping("/resume")
+-    public ResponseEntity<ApiResponse<RunningPauseResumeResponse>> resume(
+-            @AuthUser AuthenticatedUser user,
+-            @RequestBody RunningPauseResumeRequest request) {
+-        runningService.resumeRunning(user, request);
+-        RunningPauseResumeResponse response = new RunningPauseResumeResponse(true, "RUNNING");
+-        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 재개되었습니다."));
+-    }
+-
+-    @Operation(summary = "러닝 완료")
+-    @PostMapping("/complete")
+-    public ResponseEntity<ApiResponse<RunningCompleteResponse>> complete(
+-            @AuthUser AuthenticatedUser user,
+-            @RequestBody RunningCompleteRequest request) {
+-        RunningCompleteResponse response = runningService.completeRunning(user, request);
+-        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 성공적으로 완료되었습니다."));
+-    }
+-
+-    @Operation(summary = "러닝 제목 수정")
+-    @PatchMapping("/{recordId}/title")
+-    public ResponseEntity<ApiResponse<Void>> updateTitle(
+-            @AuthUser AuthenticatedUser user,
+-            @PathVariable Long recordId,
+-            @RequestBody RunningTitleUpdateRequest request) {
+-        runningService.updateTitle(user, recordId, request);
+-        return ResponseEntity.ok(ApiResponse.success("러닝 제목이 성공적으로 수정되었습니다."));
+-    }
+-
+-    @Operation(summary = "러닝 상세 조회(경로 포함)")
+-    @GetMapping("/{recordId}")
+-    public ResponseEntity<ApiResponse<RunningCompleteResponse>> detail(
+-            @AuthUser AuthenticatedUser user,
+-            @PathVariable Long recordId) {
+-        RunningCompleteResponse response = runningService.getDetail(user, recordId);
+-        return ResponseEntity.ok(ApiResponse.success(response, "러닝 상세 정보를 성공적으로 조회했습니다."));
+-    }
+-
+-    @Operation(summary = "러닝 기록 목록 조회 (Offset 페이징)")
+-    @GetMapping("/records")
+-    public ResponseEntity<ApiResponse<PagedResponse<RunningRecordSummaryResponse>>> getRecords(
+-            @AuthUser AuthenticatedUser user,
+-            @RequestParam(defaultValue = "0") int page,
+-            @RequestParam(defaultValue = "10") int size
+-    ) {
+-        Pageable pageable = PageRequest.of(page, size);
+-        Page<RunningRecordSummaryResponse> pageResult = runningService.getRecords(user, pageable);
+-
+-        PagedResponse<RunningRecordSummaryResponse> pagedData = PagedResponse.of(pageResult);
+-        return ResponseEntity.ok(ApiResponse.success(pagedData, "러닝 기록 목록을 성공적으로 조회했습니다."));
+-    }
+-
+-    @Operation(
+-        summary = "러닝 기록 목록 조회 (Cursor 페이징)",
+-        description = """
+-            커서 기반 무한 스크롤용 API
+-
+-            **첫 페이지 조회:**
+-            GET /v1/running/records/cursor?size=10
+-
+-            **다음 페이지 조회:**
+-            GET /v1/running/records/cursor?cursor=91&size=10
+-
+-            **응답 예시:**
+-            {
+-              "content": [...],
+-              "nextCursor": 81,
+-              "hasNext": true,
+-              "size": 10
+-            }
+-            """
+-    )
+-    @GetMapping("/records/cursor")
+-    public ResponseEntity<ApiResponse<CursorPageResponse<RunningRecordSummaryResponse>>> getRecordsByCursor(
+-            @AuthUser AuthenticatedUser user,
+-            @Parameter(description = "마지막으로 본 기록의 ID (없으면 첫 페이지)", example = "91")
+-            @RequestParam(required = false) Long cursor,
+-            @Parameter(description = "한 번에 가져올 데이터 개수", example = "10")
+-            @RequestParam(defaultValue = "10") int size
+-    ) {
+-        CursorPageResponse<RunningRecordSummaryResponse> response =
+-                runningService.getRecordsByCursor(user, cursor, size);
+-
+-        return ResponseEntity.ok(ApiResponse.success(response, "러닝 기록 목록을 성공적으로 조회했습니다."));
+-    }
+-
+-}
+-
++package com.waytoearth.controller.v1.running;
++
++
++import com.waytoearth.dto.request.running.*;
++import com.waytoearth.dto.response.common.ApiResponse;
++import com.waytoearth.dto.response.common.CursorPageResponse;
++import com.waytoearth.dto.response.common.PagedResponse;
++import com.waytoearth.dto.response.running.*;
++import com.waytoearth.security.AuthUser;
++import com.waytoearth.security.AuthenticatedUser;
++import com.waytoearth.service.running.RunningService;
++import io.swagger.v3.oas.annotations.Operation;
++import io.swagger.v3.oas.annotations.Parameter;
++import io.swagger.v3.oas.annotations.tags.Tag;
++import lombok.RequiredArgsConstructor;
++import org.springframework.data.domain.Page;
++import org.springframework.data.domain.PageRequest;
++import org.springframework.data.domain.Pageable;
++import org.springframework.http.ResponseEntity;
++import org.springframework.web.bind.annotation.*;
++
++@Tag(name = "러닝 기록 API", description = "러닝 시작, 업데이트, 완료 및 기록 조회 관련 API")
++@RestController
++@RequestMapping("/v1/running")
++@RequiredArgsConstructor
++public class RunningController {
++
++    private final RunningService runningService;
++
++    @Operation(summary = "러닝 시작")
++    @PostMapping("/start")
++    public ResponseEntity<ApiResponse<RunningStartResponse>> start(
++            @AuthUser AuthenticatedUser user,
++            @RequestBody RunningStartRequest request) {
++        RunningStartResponse response = runningService.startRunning(user, request);
++        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 성공적으로 시작되었습니다."));
++    }
++
++    @Operation(summary = "러닝 중 주기 업데이트")
++    @PostMapping("/update")
++    public ResponseEntity<ApiResponse<RunningUpdateResponse>> update(
++            @AuthUser AuthenticatedUser user,
++            @RequestBody RunningUpdateRequest request) {
++        runningService.updateRunning(user, request);
++        RunningUpdateResponse response = new RunningUpdateResponse(true);
++        return ResponseEntity.ok(ApiResponse.success(response, "러닝 데이터가 성공적으로 업데이트되었습니다."));
++    }
++
++    @Operation(summary = "러닝 일시정지")
++    @PostMapping("/pause")
++    public ResponseEntity<ApiResponse<RunningPauseResumeResponse>> pause(
++            @AuthUser AuthenticatedUser user,
++            @RequestBody RunningPauseResumeRequest request) {
++        runningService.pauseRunning(user, request);
++        RunningPauseResumeResponse response = new RunningPauseResumeResponse(true, "PAUSED");
++        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 일시정지되었습니다."));
++    }
++
++    @Operation(summary = "러닝 재개")
++    @PostMapping("/resume")
++    public ResponseEntity<ApiResponse<RunningPauseResumeResponse>> resume(
++            @AuthUser AuthenticatedUser user,
++            @RequestBody RunningPauseResumeRequest request) {
++        runningService.resumeRunning(user, request);
++        RunningPauseResumeResponse response = new RunningPauseResumeResponse(true, "RUNNING");
++        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 재개되었습니다."));
++    }
++
++    @Operation(summary = "러닝 완료")
++    @PostMapping("/complete")
++    public ResponseEntity<ApiResponse<RunningCompleteResponse>> complete(
++            @AuthUser AuthenticatedUser user,
++            @RequestBody RunningCompleteRequest request) {
++        com.waytoearth.zz.Fault.apply();
++        RunningCompleteResponse response = runningService.completeRunning(user, request);
++        return ResponseEntity.ok(ApiResponse.success(response, "러닝이 성공적으로 완료되었습니다."));
++    }
++
++    @Operation(summary = "러닝 제목 수정")
++    @PatchMapping("/{recordId}/title")
++    public ResponseEntity<ApiResponse<Void>> updateTitle(
++            @AuthUser AuthenticatedUser user,
++            @PathVariable Long recordId,
++            @RequestBody RunningTitleUpdateRequest request) {
++        runningService.updateTitle(user, recordId, request);
++        return ResponseEntity.ok(ApiResponse.success("러닝 제목이 성공적으로 수정되었습니다."));
++    }
++
++    @Operation(summary = "러닝 상세 조회(경로 포함)")
++    @GetMapping("/{recordId}")
++    public ResponseEntity<ApiResponse<RunningCompleteResponse>> detail(
++            @AuthUser AuthenticatedUser user,
++            @PathVariable Long recordId) {
++        RunningCompleteResponse response = runningService.getDetail(user, recordId);
++        return ResponseEntity.ok(ApiResponse.success(response, "러닝 상세 정보를 성공적으로 조회했습니다."));
++    }
++
++    @Operation(summary = "러닝 기록 목록 조회 (Offset 페이징)")
++    @GetMapping("/records")
++    public ResponseEntity<ApiResponse<PagedResponse<RunningRecordSummaryResponse>>> getRecords(
++            @AuthUser AuthenticatedUser user,
++            @RequestParam(defaultValue = "0") int page,
++            @RequestParam(defaultValue = "10") int size
++    ) {
++        Pageable pageable = PageRequest.of(page, size);
++        Page<RunningRecordSummaryResponse> pageResult = runningService.getRecords(user, pageable);
++
++        PagedResponse<RunningRecordSummaryResponse> pagedData = PagedResponse.of(pageResult);
++        return ResponseEntity.ok(ApiResponse.success(pagedData, "러닝 기록 목록을 성공적으로 조회했습니다."));
++    }
++
++    @Operation(
++        summary = "러닝 기록 목록 조회 (Cursor 페이징)",
++        description = """
++            커서 기반 무한 스크롤용 API
++
++            **첫 페이지 조회:**
++            GET /v1/running/records/cursor?size=10
++
++            **다음 페이지 조회:**
++            GET /v1/running/records/cursor?cursor=91&size=10
++
++            **응답 예시:**
++            {
++              "content": [...],
++              "nextCursor": 81,
++              "hasNext": true,
++              "size": 10
++            }
++            """
++    )
++    @GetMapping("/records/cursor")
++    public ResponseEntity<ApiResponse<CursorPageResponse<RunningRecordSummaryResponse>>> getRecordsByCursor(
++            @AuthUser AuthenticatedUser user,
++            @Parameter(description = "마지막으로 본 기록의 ID (없으면 첫 페이지)", example = "91")
++            @RequestParam(required = false) Long cursor,
++            @Parameter(description = "한 번에 가져올 데이터 개수", example = "10")
++            @RequestParam(defaultValue = "10") int size
++    ) {
++        CursorPageResponse<RunningRecordSummaryResponse> response =
++                runningService.getRecordsByCursor(user, cursor, size);
++
++        return ResponseEntity.ok(ApiResponse.success(response, "러닝 기록 목록을 성공적으로 조회했습니다."));
++    }
++
++}
++
+diff --git a/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java b/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
+index 6bd71f2..0620d65 100644
+--- a/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
++++ b/src/main/java/com/waytoearth/service/running/RunningServiceImpl.java
+@@ -1,477 +1,477 @@
+-package com.waytoearth.service.running;
+-
+-import com.waytoearth.dto.request.running.*;
+-import com.waytoearth.dto.response.common.CursorPageResponse;
+-import com.waytoearth.dto.response.running.RunningCompleteResponse;
+-import com.waytoearth.dto.response.running.RunningRecordSummaryResponse;
+-import com.waytoearth.dto.response.running.RunningStartResponse;
+-import com.waytoearth.entity.enums.RunningStatus;
+-import com.waytoearth.entity.enums.RunningType;
+-import com.waytoearth.entity.running.RunningRecord;
+-import com.waytoearth.entity.running.RunningRoute;
+-import com.waytoearth.entity.running.RunningRouteArchive;
+-import com.waytoearth.entity.user.User;
+-import com.waytoearth.event.RunningRouteArchiveRequestedEvent;
+-import com.waytoearth.event.RunningRouteArchiveRequestedEvent.PointSnapshot;
+-import com.waytoearth.exception.*;
+-import com.waytoearth.repository.running.RunningRecordRepository;
+-import com.waytoearth.repository.running.RunningRouteArchiveRepository;
+-import com.waytoearth.repository.running.RunningRouteRepository;
+-import com.waytoearth.repository.user.UserRepository;
+-import com.waytoearth.security.AuthenticatedUser;
+-import com.waytoearth.service.emblem.EmblemService;
+-import lombok.RequiredArgsConstructor;
+-import lombok.extern.slf4j.Slf4j;
+-import org.springframework.cache.annotation.CacheEvict;
+-import org.springframework.context.ApplicationEventPublisher;
+-import org.springframework.data.domain.Page;
+-import org.springframework.data.domain.PageRequest;
+-import org.springframework.data.domain.Pageable;
+-import org.springframework.data.redis.core.RedisTemplate;
+-import org.springframework.stereotype.Service;
+-import org.springframework.transaction.annotation.Transactional;
+-
+-import java.math.BigDecimal;
+-import java.time.Duration;
+-import java.time.LocalDateTime;
+-import java.time.ZoneId;
+-import java.util.List;
+-import java.util.stream.Collectors;
+-
+-@Slf4j
+-@Service
+-@RequiredArgsConstructor
+-@Transactional
+-public class RunningServiceImpl implements RunningService {
+-
+-    private final RunningRecordRepository runningRecordRepository;
+-    private final RunningRouteRepository runningRouteRepository;
+-    private final RunningRouteArchiveRepository runningRouteArchiveRepository;
+-    private final UserRepository userRepository;
+-    private final EmblemService emblemService;  // 엠블럼 자동 지급
+-    private final com.waytoearth.service.crew.CrewStatisticsUpdater crewStatisticsUpdater;  // 크루 통계 반영 아웃박스 등록
+-    private final RedisTemplate<String, Object> redisTemplate;  // 완료된 러닝 상세 캐시 (write-through)
+-    private final ApplicationEventPublisher eventPublisher;  // 러닝 경로 아카이브 복제 등 부가 이벤트 발행
+-
+-    private static final String RUNNING_DETAIL_CACHE_KEY_PREFIX = "running:detail:";
+-    private static final Duration RUNNING_DETAIL_CACHE_TTL = Duration.ofDays(60);
+-
+-    /**
+-     * 캐시 히트 시 DB를 아예 안 타고 소유자 검증까지 끝내야 하므로, 응답과 함께 소유자 userId를 같이 저장.
+-     */
+-    private record RunningDetailCacheEntry(Long userId, RunningCompleteResponse response) {}
+-
+-    /**
+-     * 완료된 러닝의 경로 데이터는 이후 절대 수정되지 않으므로(수정 API 없음) 캐시 무효화가 필요 없음.
+-     * 실패해도 DB가 source of truth이므로 예외를 삼켜 응답 흐름을 막지 않음.
+-     */
+-    private void cacheRunningDetail(Long recordId, Long userId, RunningCompleteResponse response) {
+-        try {
+-            redisTemplate.opsForValue().set(
+-                    RUNNING_DETAIL_CACHE_KEY_PREFIX + recordId,
+-                    new RunningDetailCacheEntry(userId, response),
+-                    RUNNING_DETAIL_CACHE_TTL
+-            );
+-        } catch (Exception e) {
+-            log.warn("러닝 상세 캐시 적재 실패 (DB는 정상 저장됨): recordId={}", recordId, e);
+-        }
+-    }
+-
+-    private RunningDetailCacheEntry getCachedRunningDetail(Long recordId) {
+-        try {
+-            Object cached = redisTemplate.opsForValue().get(RUNNING_DETAIL_CACHE_KEY_PREFIX + recordId);
+-            return cached instanceof RunningDetailCacheEntry entry ? entry : null;
+-        } catch (Exception e) {
+-            log.warn("러닝 상세 캐시 조회 실패, DB로 폴백: recordId={}", recordId, e);
+-            return null;
+-        }
+-    }
+-
+-    @Override
+-    public RunningStartResponse startRunning(AuthenticatedUser authUser, RunningStartRequest request) {
+-        User runner = userRepository.findById(authUser.getUserId())
+-                .orElseThrow(() -> new UserNotFoundException(authUser.getUserId()));
+-
+-        RunningRecord record = RunningRecord.builder()
+-                .sessionId(request.getSessionId())
+-                .user(runner)
+-                .runningType(request.getRunningType() != null ? request.getRunningType() : RunningType.SINGLE)
+-                .status(RunningStatus.RUNNING)
+-                .startedAt(LocalDateTime.now(ZoneId.of("Asia/Seoul")))
+-                .isCompleted(false)
+-                .build();
+-
+-        runningRecordRepository.save(record);
+-        return new RunningStartResponse(record.getSessionId(), record.getStartedAt());
+-    }
+-
+-    @Override
+-    public void updateRunning(AuthenticatedUser authUser, RunningUpdateRequest request) {
+-        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
+-            throw new InvalidParameterException("sessionId는 필수입니다.");
+-        }
+-
+-        RunningRecord record = runningRecordRepository.findBySessionId(request.getSessionId())
+-                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
+-
+-        if (!record.getUser().getId().equals(authUser.getUserId())) {
+-            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
+-        }
+-
+-        record.setDistance(BigDecimal.valueOf(request.getDistanceMeters() / 1000.0));
+-        record.setDuration(request.getDurationSeconds());
+-        record.setAveragePaceSeconds(request.getAveragePaceSeconds());
+-        record.setCalories(request.getCalories());
+-
+-        if (request.getCurrentPoint() != null) {
+-            record.addRoutePoint(
+-                    request.getCurrentPoint().getLatitude(),
+-                    request.getCurrentPoint().getLongitude(),
+-                    request.getCurrentPoint().getSequence()
+-            );
+-        }
+-
+-        runningRecordRepository.save(record);
+-    }
+-
+-    @Override
+-    public void pauseRunning(AuthenticatedUser authUser, RunningPauseResumeRequest request) {
+-        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
+-            throw new InvalidParameterException("sessionId는 필수입니다.");
+-        }
+-
+-        RunningRecord record = runningRecordRepository.findBySessionIdWithLock(request.getSessionId())
+-                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
+-
+-        if (!record.getUser().getId().equals(authUser.getUserId())) {
+-            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
+-        }
+-
+-        record.setStatus(RunningStatus.PAUSED);
+-        runningRecordRepository.save(record);
+-    }
+-
+-    @Override
+-    public void resumeRunning(AuthenticatedUser authUser, RunningPauseResumeRequest request) {
+-        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
+-            throw new InvalidParameterException("sessionId는 필수입니다.");
+-        }
+-
+-        RunningRecord record = runningRecordRepository.findBySessionIdWithLock(request.getSessionId())
+-                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
+-
+-        if (!record.getUser().getId().equals(authUser.getUserId())) {
+-            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
+-        }
+-
+-        record.setStatus(RunningStatus.RUNNING);
+-        runningRecordRepository.save(record);
+-    }
+-
+-    /**
+-     * 러닝 완료
+-     *
+-     * 캐시 무효화: 러닝 완료 시 사용자의 통계가 업데이트되므로 캐시 삭제
+-     * - userInfo: 총 거리, 러닝 횟수 변경
+-     * - userSummary: 통계 정보 변경
+-     */
+-    @Override
+-    @CacheEvict(value = {"userInfo", "userSummary"}, key = "#authUser.userId")
+-    public RunningCompleteResponse completeRunning(AuthenticatedUser authUser, RunningCompleteRequest request) {
+-        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
+-            throw new InvalidParameterException("sessionId는 필수입니다.");
+-        }
+-
+-        RunningRecord record = runningRecordRepository.findBySessionIdWithLock(request.getSessionId())
+-                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
+-
+-        if (!record.getUser().getId().equals(authUser.getUserId())) {
+-            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
+-        }
+-
+-        BigDecimal distanceKm = BigDecimal.valueOf(request.getDistanceMeters() / 1000.0);
+-
+-        record.complete(
+-                distanceKm,
+-                request.getDurationSeconds(),
+-                request.getAveragePaceSeconds(),
+-                request.getCalories(),
+-                request.getAverageHeartRate(),
+-                request.getMaxHeartRate(),
+-                LocalDateTime.now(ZoneId.of("Asia/Seoul"))
+-        );
+-
+-        if (request.getRoutePoints() != null) {
+-            request.getRoutePoints().forEach(p ->
+-                    record.addRoutePoint(
+-                            p.getLatitude(),
+-                            p.getLongitude(),
+-                            p.getSequence(),
+-                            p.getTimestampSeconds(),
+-                            p.getHeartRate(),
+-                            p.getPaceSeconds(),
+-                            p.getAltitude(),
+-                            p.getAccuracy(),
+-                            p.getCumulativeDistanceMeters()
+-                    )
+-            );
+-        }
+-
+-        RunningRecord savedRecord = runningRecordRepository.save(record);
+-        runningRecordRepository.flush();
+-
+-        // 동시성 안전한 원자적 통계 업데이트
+-        userRepository.updateRunningStatsAtomic(authUser.getUserId(), distanceKm);
+-
+-        User user = record.getUser();
+-
+-        // 크루 통계 반영은 아웃박스에 등록만 하고 실제 반영은 트랜잭션 밖(AFTER_COMMIT)에서 처리.
+-        // 등록(INSERT)만 하는 거라 경합이 없어 핵심 트랜잭션 안에 있어도 안전함.
+-        try {
+-            crewStatisticsUpdater.enqueueCrewStatisticsUpdate(
+-                    user.getId(),
+-                    distanceKm.doubleValue(),
+-                    request.getDurationSeconds()
+-            );
+-        } catch (Exception e) {
+-            // 아웃박스 등록 자체가 실패해도 로깅만 하고 러닝 완료는 유지
+-            log.error("크루 통계 반영 요청 등록 실패: userId={}, error={}",
+-                    user.getId(), e.getMessage());
+-        }
+-
+-        var awardResult = emblemService.scanAndAward(user.getId(), "DISTANCE");
+-
+-        RunningCompleteResponse response = RunningCompleteResponse.builder()
+-                .runningRecordId(savedRecord.getId())
+-                .title(savedRecord.getTitle())
+-                .totalDistanceKm(savedRecord.getDistance() != null ? savedRecord.getDistance().doubleValue() : 0.0)
+-                .averagePace(formatPace(savedRecord.getAveragePaceSeconds()))
+-                .durationSeconds(savedRecord.getDuration())
+-                .calories(savedRecord.getCalories())
+-                .averageHeartRate(savedRecord.getAverageHeartRate())
+-                .maxHeartRate(savedRecord.getMaxHeartRate())
+-                .startedAt(savedRecord.getStartedAt() != null ? savedRecord.getStartedAt().toString() : null)
+-                .endedAt(savedRecord.getEndedAt() != null ? savedRecord.getEndedAt().toString() : null)
+-                .routePoints(savedRecord.getRoutes().stream()
+-                        .map(rt -> RunningCompleteResponse.RoutePoint.builder()
+-                                .latitude(rt.getLatitude())
+-                                .longitude(rt.getLongitude())
+-                                .sequence(rt.getSequence())
+-                                .timestampSeconds(rt.getTimestampSeconds())
+-                                .heartRate(rt.getHeartRate())
+-                                .paceSeconds(rt.getPaceSeconds())
+-                                .altitude(rt.getAltitude())
+-                                .accuracy(rt.getAccuracy())
+-                                .cumulativeDistanceMeters(rt.getCumulativeDistanceMeters())
+-                                .build()
+-                        )
+-                        .collect(Collectors.toList()))
+-                .routePointsCount(savedRecord.getRoutes().size())
+-                .emblemAwardResult(awardResult)
+-                .runningType(savedRecord.getRunningType().name())
+-                .build();
+-
+-        // 완료 시점에 이미 메모리에 있는 응답을 그대로 캐시에 얹음 (추가 DB 조회 없음, D 단계)
+-        cacheRunningDetail(savedRecord.getId(), user.getId(), response);
+-
+-        // 좌표를 running_route_archive에 복제 요청 (AFTER_COMMIT + @Async로 처리, 실패해도 running_route로 폴백됨)
+-        eventPublisher.publishEvent(new RunningRouteArchiveRequestedEvent(
+-                savedRecord.getId(),
+-                toPointSnapshots(savedRecord.getRoutes())
+-        ));
+-
+-        return response;
+-    }
+-
+-    private List<PointSnapshot> toPointSnapshots(List<RunningRoute> routes) {
+-        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
+-        return routes.stream()
+-                .map(rt -> new PointSnapshot(
+-                        rt.getSequence(),
+-                        rt.getLatitude(),
+-                        rt.getLongitude(),
+-                        rt.getTimestampSeconds(),
+-                        rt.getHeartRate(),
+-                        rt.getPaceSeconds(),
+-                        rt.getAltitude(),
+-                        rt.getAccuracy(),
+-                        rt.getCumulativeDistanceMeters(),
+-                        now,
+-                        now
+-                ))
+-                .collect(Collectors.toList());
+-    }
+-
+-    @Override
+-    public void updateTitle(AuthenticatedUser authUser, Long recordId, RunningTitleUpdateRequest request) {
+-        RunningRecord record = runningRecordRepository.findById(recordId)
+-                .orElseThrow(() -> new RunningRecordNotFoundException(recordId));
+-
+-        if (!record.getUser().getId().equals(authUser.getUserId())) {
+-            throw new UnauthorizedAccessException("해당 기록에 대한 권한이 없습니다.");
+-        }
+-
+-        record.setTitle(request.getTitle());
+-        runningRecordRepository.save(record);
+-    }
+-
+-    @Override
+-    @Transactional(readOnly = true)
+-    public RunningCompleteResponse getDetail(AuthenticatedUser authUser, Long recordId) {
+-        RunningDetailCacheEntry cached = getCachedRunningDetail(recordId);
+-        if (cached != null) {
+-            if (!cached.userId().equals(authUser.getUserId())) {
+-                throw new UnauthorizedAccessException("해당 기록에 대한 권한이 없습니다.");
+-            }
+-            return cached.response();
+-        }
+-
+-        RunningRecord r = runningRecordRepository.findById(recordId)
+-                .orElseThrow(() -> new RunningRecordNotFoundException(recordId));
+-
+-        if (!r.getUser().getId().equals(authUser.getUserId())) {
+-            throw new UnauthorizedAccessException("해당 기록에 대한 권한이 없습니다.");
+-        }
+-
+-        List<RunningCompleteResponse.RoutePoint> routePoints = resolveRoutePoints(recordId);
+-
+-        RunningCompleteResponse response = RunningCompleteResponse.builder()
+-                .runningRecordId(r.getId())
+-                .title(r.getTitle())
+-                .totalDistanceKm(r.getDistance() != null ? r.getDistance().doubleValue() : 0.0)
+-                .averagePace(formatPace(r.getAveragePaceSeconds()))
+-                .durationSeconds(r.getDuration())
+-                .calories(r.getCalories())
+-                .averageHeartRate(r.getAverageHeartRate())
+-                .maxHeartRate(r.getMaxHeartRate())
+-                .startedAt(r.getStartedAt() != null ? r.getStartedAt().toString() : null)
+-                .endedAt(r.getEndedAt() != null ? r.getEndedAt().toString() : null)
+-                .routePoints(routePoints)
+-                .routePointsCount(routePoints.size())
+-                .emblemAwardResult(null)
+-                .runningType(r.getRunningType().name())
+-                .build();
+-
+-        cacheRunningDetail(r.getId(), r.getUser().getId(), response);
+-
+-        return response;
+-    }
+-
+-    /**
+-     * running_route_archive(복합키, 조회 빠름)를 먼저 시도하고, 없으면(아카이브 도입 이전 기록이거나
+-     * 비동기 복제가 아직/영영 안 된 경우) running_route로 폴백한다.
+-     */
+-    private List<RunningCompleteResponse.RoutePoint> resolveRoutePoints(Long recordId) {
+-        List<RunningRouteArchive> archived =
+-                runningRouteArchiveRepository.findById_RunningRecordIdOrderById_SequenceAsc(recordId);
+-
+-        if (!archived.isEmpty()) {
+-            return archived.stream()
+-                    .map(a -> RunningCompleteResponse.RoutePoint.builder()
+-                            .latitude(a.getLatitude())
+-                            .longitude(a.getLongitude())
+-                            .sequence(a.getId().getSequence())
+-                            .timestampSeconds(a.getTimestampSeconds())
+-                            .heartRate(a.getHeartRate())
+-                            .paceSeconds(a.getPaceSeconds())
+-                            .altitude(a.getAltitude())
+-                            .accuracy(a.getAccuracy())
+-                            .cumulativeDistanceMeters(a.getCumulativeDistanceMeters())
+-                            .build())
+-                    .collect(Collectors.toList());
+-        }
+-
+-        return runningRouteRepository.findByRunningRecord_IdOrderBySequenceAsc(recordId).stream()
+-                .map(rt -> RunningCompleteResponse.RoutePoint.builder()
+-                        .latitude(rt.getLatitude())
+-                        .longitude(rt.getLongitude())
+-                        .sequence(rt.getSequence())
+-                        .timestampSeconds(rt.getTimestampSeconds())
+-                        .heartRate(rt.getHeartRate())
+-                        .paceSeconds(rt.getPaceSeconds())
+-                        .altitude(rt.getAltitude())
+-                        .accuracy(rt.getAccuracy())
+-                        .cumulativeDistanceMeters(rt.getCumulativeDistanceMeters())
+-                        .build())
+-                .collect(Collectors.toList());
+-    }
+-
+-    private String formatPace(Integer paceSeconds) {
+-        if (paceSeconds == null) return "00:00";
+-        int m = paceSeconds / 60;
+-        int s = paceSeconds % 60;
+-        return String.format("%02d:%02d", m, s);
+-    }
+-
+-    @Transactional(readOnly = true)
+-    @Override
+-    public Page<RunningRecordSummaryResponse> getRecords(AuthenticatedUser authUser, Pageable pageable) {
+-        User user = userRepository.findById(authUser.getUserId())
+-                .orElseThrow(() -> new UserNotFoundException(authUser.getUserId()));
+-
+-        Page<RunningRecord> pageResult = runningRecordRepository
+-                .findByUserAndIsCompletedTrueOrderByStartedAtDesc(user, pageable);
+-
+-        return pageResult.map(r ->
+-                new RunningRecordSummaryResponse(
+-                        r.getId(),
+-                        r.getTitle(),
+-                        r.getDistance() != null ? r.getDistance().doubleValue() : 0.0,
+-                        r.getDuration() != null ? r.getDuration() : 0,
+-                        formatPace(r.getAveragePaceSeconds()),
+-                        r.getCalories() != null ? r.getCalories() : 0,
+-                        r.getStartedAt() != null ? r.getStartedAt().toString() : null,
+-                        r.getRunningType().name()
+-                )
+-        );
+-    }
+-
+-    @Override
+-    public CursorPageResponse<RunningRecordSummaryResponse> getRecordsByCursor(
+-            AuthenticatedUser authUser, Long cursor, int size) {
+-
+-        User user = userRepository.findById(authUser.getUserId())
+-                .orElseThrow(() -> new UserNotFoundException(authUser.getUserId()));
+-
+-        // size + 1개 조회하여 hasNext 판단
+-        Pageable pageable = PageRequest.of(0, size + 1);
+-        List<RunningRecord> records;
+-
+-        if (cursor == null) {
+-            // 첫 페이지: 최신 데이터부터
+-            records = runningRecordRepository.findTopNByUserOrderByIdDesc(user, pageable);
+-        } else {
+-            // 다음 페이지: cursor 이후 데이터
+-            records = runningRecordRepository.findNextPageByUserAndCursor(user, cursor, pageable);
+-        }
+-
+-        // hasNext 판단
+-        boolean hasNext = records.size() > size;
+-        if (hasNext) {
+-            records = records.subList(0, size);
+-        }
+-
+-        // nextCursor 계산
+-        Long nextCursor = hasNext && !records.isEmpty()
+-                ? records.get(records.size() - 1).getId()
+-                : null;
+-
+-        // DTO 변환
+-        List<RunningRecordSummaryResponse> content = records.stream()
+-                .map(r -> new RunningRecordSummaryResponse(
+-                        r.getId(),
+-                        r.getTitle(),
+-                        r.getDistance() != null ? r.getDistance().doubleValue() : 0.0,
+-                        r.getDuration() != null ? r.getDuration() : 0,
+-                        formatPace(r.getAveragePaceSeconds()),
+-                        r.getCalories() != null ? r.getCalories() : 0,
+-                        r.getStartedAt() != null ? r.getStartedAt().toString() : null,
+-                        r.getRunningType().name()
+-                ))
+-                .collect(Collectors.toList());
+-
+-        return CursorPageResponse.of(content, nextCursor, hasNext);
+-    }
+-
+-}
+-
++package com.waytoearth.service.running;
++
++import com.waytoearth.dto.request.running.*;
++import com.waytoearth.dto.response.common.CursorPageResponse;
++import com.waytoearth.dto.response.running.RunningCompleteResponse;
++import com.waytoearth.dto.response.running.RunningRecordSummaryResponse;
++import com.waytoearth.dto.response.running.RunningStartResponse;
++import com.waytoearth.entity.enums.RunningStatus;
++import com.waytoearth.entity.enums.RunningType;
++import com.waytoearth.entity.running.RunningRecord;
++import com.waytoearth.entity.running.RunningRoute;
++import com.waytoearth.entity.running.RunningRouteArchive;
++import com.waytoearth.entity.user.User;
++import com.waytoearth.event.RunningRouteArchiveRequestedEvent;
++import com.waytoearth.event.RunningRouteArchiveRequestedEvent.PointSnapshot;
++import com.waytoearth.exception.*;
++import com.waytoearth.repository.running.RunningRecordRepository;
++import com.waytoearth.repository.running.RunningRouteArchiveRepository;
++import com.waytoearth.repository.running.RunningRouteRepository;
++import com.waytoearth.repository.user.UserRepository;
++import com.waytoearth.security.AuthenticatedUser;
++import com.waytoearth.service.emblem.EmblemService;
++import lombok.RequiredArgsConstructor;
++import lombok.extern.slf4j.Slf4j;
++import org.springframework.cache.annotation.CacheEvict;
++import org.springframework.context.ApplicationEventPublisher;
++import org.springframework.data.domain.Page;
++import org.springframework.data.domain.PageRequest;
++import org.springframework.data.domain.Pageable;
++import org.springframework.data.redis.core.RedisTemplate;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.math.BigDecimal;
++import java.time.Duration;
++import java.time.LocalDateTime;
++import java.time.ZoneId;
++import java.util.List;
++import java.util.stream.Collectors;
++
++@Slf4j
++@Service
++@RequiredArgsConstructor
++@Transactional
++public class RunningServiceImpl implements RunningService {
++
++    private final RunningRecordRepository runningRecordRepository;
++    private final RunningRouteRepository runningRouteRepository;
++    private final RunningRouteArchiveRepository runningRouteArchiveRepository;
++    private final UserRepository userRepository;
++    private final EmblemService emblemService;  // 엠블럼 자동 지급
++    private final com.waytoearth.service.crew.CrewStatisticsUpdater crewStatisticsUpdater;  // 크루 통계 반영 아웃박스 등록
++    private final RedisTemplate<String, Object> redisTemplate;  // 완료된 러닝 상세 캐시 (write-through)
++    private final ApplicationEventPublisher eventPublisher;  // 러닝 경로 아카이브 복제 등 부가 이벤트 발행
++
++    private static final String RUNNING_DETAIL_CACHE_KEY_PREFIX = "running:detail:";
++    private static final Duration RUNNING_DETAIL_CACHE_TTL = Duration.ofDays(60);
++
++    /**
++     * 캐시 히트 시 DB를 아예 안 타고 소유자 검증까지 끝내야 하므로, 응답과 함께 소유자 userId를 같이 저장.
++     */
++    private record RunningDetailCacheEntry(Long userId, RunningCompleteResponse response) {}
++
++    /**
++     * 완료된 러닝의 경로 데이터는 이후 절대 수정되지 않으므로(수정 API 없음) 캐시 무효화가 필요 없음.
++     * 실패해도 DB가 source of truth이므로 예외를 삼켜 응답 흐름을 막지 않음.
++     */
++    private void cacheRunningDetail(Long recordId, Long userId, RunningCompleteResponse response) {
++        try {
++            redisTemplate.opsForValue().set(
++                    RUNNING_DETAIL_CACHE_KEY_PREFIX + recordId,
++                    new RunningDetailCacheEntry(userId, response),
++                    RUNNING_DETAIL_CACHE_TTL
++            );
++        } catch (Exception e) {
++            log.warn("러닝 상세 캐시 적재 실패 (DB는 정상 저장됨): recordId={}", recordId, e);
++        }
++    }
++
++    private RunningDetailCacheEntry getCachedRunningDetail(Long recordId) {
++        try {
++            Object cached = redisTemplate.opsForValue().get(RUNNING_DETAIL_CACHE_KEY_PREFIX + recordId);
++            return cached instanceof RunningDetailCacheEntry entry ? entry : null;
++        } catch (Exception e) {
++            log.warn("러닝 상세 캐시 조회 실패, DB로 폴백: recordId={}", recordId, e);
++            return null;
++        }
++    }
++
++    @Override
++    public RunningStartResponse startRunning(AuthenticatedUser authUser, RunningStartRequest request) {
++        User runner = userRepository.findById(authUser.getUserId())
++                .orElseThrow(() -> new UserNotFoundException(authUser.getUserId()));
++
++        RunningRecord record = RunningRecord.builder()
++                .sessionId(request.getSessionId())
++                .user(runner)
++                .runningType(request.getRunningType() != null ? request.getRunningType() : RunningType.SINGLE)
++                .status(RunningStatus.RUNNING)
++                .startedAt(LocalDateTime.now(ZoneId.of("Asia/Seoul")))
++                .isCompleted(false)
++                .build();
++
++        runningRecordRepository.save(record);
++        return new RunningStartResponse(record.getSessionId(), record.getStartedAt());
++    }
++
++    @Override
++    public void updateRunning(AuthenticatedUser authUser, RunningUpdateRequest request) {
++        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
++            throw new InvalidParameterException("sessionId는 필수입니다.");
++        }
++
++        RunningRecord record = runningRecordRepository.findBySessionId(request.getSessionId())
++                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
++
++        if (!record.getUser().getId().equals(authUser.getUserId())) {
++            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
++        }
++
++        record.setDistance(BigDecimal.valueOf(request.getDistanceMeters() / 1000.0));
++        record.setDuration(request.getDurationSeconds());
++        record.setAveragePaceSeconds(request.getAveragePaceSeconds());
++        record.setCalories(request.getCalories());
++
++        if (request.getCurrentPoint() != null) {
++            record.addRoutePoint(
++                    request.getCurrentPoint().getLatitude(),
++                    request.getCurrentPoint().getLongitude(),
++                    request.getCurrentPoint().getSequence()
++            );
++        }
++
++        runningRecordRepository.save(record);
++    }
++
++    @Override
++    public void pauseRunning(AuthenticatedUser authUser, RunningPauseResumeRequest request) {
++        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
++            throw new InvalidParameterException("sessionId는 필수입니다.");
++        }
++
++        RunningRecord record = runningRecordRepository.findBySessionIdWithLock(request.getSessionId())
++                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
++
++        if (!record.getUser().getId().equals(authUser.getUserId())) {
++            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
++        }
++
++        record.setStatus(RunningStatus.PAUSED);
++        runningRecordRepository.save(record);
++    }
++
++    @Override
++    public void resumeRunning(AuthenticatedUser authUser, RunningPauseResumeRequest request) {
++        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
++            throw new InvalidParameterException("sessionId는 필수입니다.");
++        }
++
++        RunningRecord record = runningRecordRepository.findBySessionIdWithLock(request.getSessionId())
++                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
++
++        if (!record.getUser().getId().equals(authUser.getUserId())) {
++            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
++        }
++
++        record.setStatus(RunningStatus.RUNNING);
++        runningRecordRepository.save(record);
++    }
++
++    /**
++     * 러닝 완료
++     *
++     * 캐시 무효화: 러닝 완료 시 사용자의 통계가 업데이트되므로 캐시 삭제
++     * - userInfo: 총 거리, 러닝 횟수 변경
++     * - userSummary: 통계 정보 변경
++     */
++    @Override
++    @CacheEvict(value = {"userInfo", "userSummary"}, key = "#authUser.userId")
++    public RunningCompleteResponse completeRunning(AuthenticatedUser authUser, RunningCompleteRequest request) {
++        if (request.getSessionId() == null || request.getSessionId().isBlank()) {
++            throw new InvalidParameterException("sessionId는 필수입니다.");
++        }
++
++        RunningRecord record = runningRecordRepository.findBySessionIdWithLock(request.getSessionId())
++                .orElseThrow(() -> new RunningSessionNotFoundException("세션을 찾을 수 없습니다."));
++
++        if (!record.getUser().getId().equals(authUser.getUserId())) {
++            throw new UnauthorizedAccessException("해당 세션에 대한 권한이 없습니다.");
++        }
++
++        BigDecimal distanceKm = BigDecimal.valueOf(request.getDistanceMeters() / 1000.0);
++
++        record.complete(
++                distanceKm,
++                request.getDurationSeconds(),
++                request.getAveragePaceSeconds(),
++                request.getCalories(),
++                request.getAverageHeartRate(),
++                request.getMaxHeartRate(),
++                LocalDateTime.now(ZoneId.of("Asia/Seoul"))
++        );
++
++        if (request.getRoutePoints() != null) {
++            request.getRoutePoints().forEach(p ->
++                    record.addRoutePoint(
++                            p.getLatitude(),
++                            p.getLongitude(),
++                            p.getSequence(),
++                            p.getTimestampSeconds(),
++                            p.getHeartRate(),
++                            p.getPaceSeconds(),
++                            p.getAltitude(),
++                            p.getAccuracy(),
++                            p.getCumulativeDistanceMeters()
++                    )
++            );
++        }
++
++        RunningRecord savedRecord = runningRecordRepository.save(record);
++        runningRecordRepository.flush();
++
++        // 동시성 안전한 원자적 통계 업데이트
++        userRepository.updateRunningStatsAtomic(authUser.getUserId(), distanceKm);
++
++        User user = record.getUser();
++
++        // 크루 통계 반영은 아웃박스에 등록만 하고 실제 반영은 트랜잭션 밖(AFTER_COMMIT)에서 처리.
++        // 등록(INSERT)만 하는 거라 경합이 없어 핵심 트랜잭션 안에 있어도 안전함.
++        try {
++            crewStatisticsUpdater.enqueueCrewStatisticsUpdate(
++                    user.getId(),
++                    distanceKm.doubleValue(),
++                    request.getDurationSeconds()
++            );
++        } catch (Exception e) {
++            // 아웃박스 등록 자체가 실패해도 로깅만 하고 러닝 완료는 유지
++            log.error("크루 통계 반영 요청 등록 실패: userId={}, error={}",
++                    user.getId(), e.getMessage());
++        }
++
++        var awardResult = emblemService.scanAndAward(user.getId(), "DISTANCE");
++
++        RunningCompleteResponse response = RunningCompleteResponse.builder()
++                .runningRecordId(savedRecord.getId())
++                .title(savedRecord.getTitle())
++                .totalDistanceKm(savedRecord.getDistance() != null ? savedRecord.getDistance().doubleValue() : 0.0)
++                .averagePace(formatPace(savedRecord.getAveragePaceSeconds()))
++                .durationSeconds(savedRecord.getDuration())
++                .calories(savedRecord.getCalories())
++                .averageHeartRate(savedRecord.getAverageHeartRate())
++                .maxHeartRate(savedRecord.getMaxHeartRate())
++                .startedAt(savedRecord.getStartedAt() != null ? savedRecord.getStartedAt().toString() : null)
++                .endedAt(savedRecord.getEndedAt() != null ? savedRecord.getEndedAt().toString() : null)
++                .routePoints(savedRecord.getRoutes().stream()
++                        .map(rt -> RunningCompleteResponse.RoutePoint.builder()
++                                .latitude(rt.getLatitude())
++                                .longitude(rt.getLongitude())
++                                .sequence(rt.getSequence())
++                                .timestampSeconds(rt.getTimestampSeconds())
++                                .heartRate(rt.getHeartRate())
++                                .paceSeconds(rt.getPaceSeconds())
++                                .altitude(rt.getAltitude())
++                                .accuracy(rt.getAccuracy())
++                                .cumulativeDistanceMeters(rt.getCumulativeDistanceMeters())
++                                .build()
++                        )
++                        .collect(Collectors.toList()))
++                .routePointsCount(savedRecord.getRoutes().size())
++                .emblemAwardResult(awardResult)
++                .runningType(savedRecord.getRunningType().name())
++                .build();
++
++        // 완료 시점에 이미 메모리에 있는 응답을 그대로 캐시에 얹음 (추가 DB 조회 없음, D 단계)
++        cacheRunningDetail(savedRecord.getId(), user.getId(), response);
++
++        // 좌표를 running_route_archive에 복제 요청 (AFTER_COMMIT + @Async로 처리, 실패해도 running_route로 폴백됨)
++        eventPublisher.publishEvent(new RunningRouteArchiveRequestedEvent(
++                savedRecord.getId(),
++                toPointSnapshots(savedRecord.getRoutes())
++        ));
++
++        return response;
++    }
++
++    private List<PointSnapshot> toPointSnapshots(List<RunningRoute> routes) {
++        LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
++        return routes.stream()
++                .map(rt -> new PointSnapshot(
++                        rt.getSequence(),
++                        rt.getLatitude(),
++                        rt.getLongitude(),
++                        rt.getTimestampSeconds(),
++                        rt.getHeartRate(),
++                        rt.getPaceSeconds(),
++                        rt.getAltitude(),
++                        rt.getAccuracy(),
++                        rt.getCumulativeDistanceMeters(),
++                        now,
++                        now
++                ))
++                .collect(Collectors.toList());
++    }
++
++    @Override
++    public void updateTitle(AuthenticatedUser authUser, Long recordId, RunningTitleUpdateRequest request) {
++        RunningRecord record = runningRecordRepository.findById(recordId)
++                .orElseThrow(() -> new RunningRecordNotFoundException(recordId));
++
++        if (!record.getUser().getId().equals(authUser.getUserId())) {
++            throw new UnauthorizedAccessException("해당 기록에 대한 권한이 없습니다.");
++        }
++
++        record.setTitle(request.getTitle());
++        runningRecordRepository.save(record);
++    }
++
++    @Override
++    @Transactional(readOnly = true)
++    public RunningCompleteResponse getDetail(AuthenticatedUser authUser, Long recordId) {
++        RunningDetailCacheEntry cached = getCachedRunningDetail(recordId);
++        if (cached != null) {
++            if (!cached.userId().equals(authUser.getUserId())) {
++                throw new UnauthorizedAccessException("해당 기록에 대한 권한이 없습니다.");
++            }
++            return cached.response();
++        }
++
++        RunningRecord r = runningRecordRepository.findById(recordId)
++                .orElseThrow(() -> new RunningRecordNotFoundException(recordId));
++
++        if (!r.getUser().getId().equals(authUser.getUserId())) {
++            throw new UnauthorizedAccessException("해당 기록에 대한 권한이 없습니다.");
++        }
++
++        List<RunningCompleteResponse.RoutePoint> routePoints = resolveRoutePoints(recordId);
++
++        RunningCompleteResponse response = RunningCompleteResponse.builder()
++                .runningRecordId(r.getId())
++                .title(r.getTitle())
++                .totalDistanceKm(r.getDistance() != null ? r.getDistance().doubleValue() : 0.0)
++                .averagePace(formatPace(r.getAveragePaceSeconds()))
++                .durationSeconds(r.getDuration())
++                .calories(r.getCalories())
++                .averageHeartRate(r.getAverageHeartRate())
++                .maxHeartRate(r.getMaxHeartRate())
++                .startedAt(r.getStartedAt() != null ? r.getStartedAt().toString() : null)
++                .endedAt(r.getEndedAt() != null ? r.getEndedAt().toString() : null)
++                .routePoints(routePoints)
++                .routePointsCount(routePoints.size())
++                .emblemAwardResult(null)
++                .runningType(r.getRunningType().name())
++                .build();
++
++        cacheRunningDetail(r.getId(), r.getUser().getId(), response);
++
++        return response;
++    }
++
++    /**
++     * running_route_archive(복합키, 조회 빠름)를 먼저 시도하고, 없으면(아카이브 도입 이전 기록이거나
++     * 비동기 복제가 아직/영영 안 된 경우) running_route로 폴백한다.
++     */
++    private List<RunningCompleteResponse.RoutePoint> resolveRoutePoints(Long recordId) {
++        List<RunningRouteArchive> archived =
++                runningRouteArchiveRepository.findById_RunningRecordIdOrderById_SequenceAsc(recordId);
++
++        if (!archived.isEmpty()) {
++            return archived.stream()
++                    .map(a -> RunningCompleteResponse.RoutePoint.builder()
++                            .latitude(a.getLatitude())
++                            .longitude(a.getLongitude())
++                            .sequence(a.getId().getSequence())
++                            .timestampSeconds(a.getTimestampSeconds())
++                            .heartRate(a.getHeartRate())
++                            .paceSeconds(a.getPaceSeconds())
++                            .altitude(a.getAltitude())
++                            .accuracy(a.getAccuracy())
++                            .cumulativeDistanceMeters(a.getCumulativeDistanceMeters())
++                            .build())
++                    .collect(Collectors.toList());
++        }
++
++        return runningRouteRepository.findByRunningRecord_IdOrderBySequenceAsc(recordId).stream()
++                .map(rt -> RunningCompleteResponse.RoutePoint.builder()
++                        .latitude(rt.getLatitude())
++                        .longitude(rt.getLongitude())
++                        .sequence(rt.getSequence())
++                        .timestampSeconds(rt.getTimestampSeconds())
++                        .heartRate(rt.getHeartRate())
++                        .paceSeconds(rt.getPaceSeconds())
++                        .altitude(rt.getAltitude())
++                        .accuracy(rt.getAccuracy())
++                        .cumulativeDistanceMeters(rt.getCumulativeDistanceMeters())
++                        .build())
++                .collect(Collectors.toList());
++    }
++
++    private String formatPace(Integer paceSeconds) {
++        if (paceSeconds == null) return "00:00";
++        int m = paceSeconds / 60;
++        int s = paceSeconds % 60;
++        return String.format("%02d:%02d", m, s);
++    }
++
++    @Transactional(readOnly = true)
++    @Override
++    public Page<RunningRecordSummaryResponse> getRecords(AuthenticatedUser authUser, Pageable pageable) {
++        User user = userRepository.findById(authUser.getUserId())
++                .orElseThrow(() -> new UserNotFoundException(authUser.getUserId()));
++
++        Page<RunningRecord> pageResult = runningRecordRepository
++                .findByUserAndIsCompletedTrueOrderByStartedAtDesc(user, pageable);
++
++        return pageResult.map(r ->
++                new RunningRecordSummaryResponse(
++                        r.getId(),
++                        r.getTitle(),
++                        r.getDistance() != null ? r.getDistance().doubleValue() : 0.0,
++                        r.getDuration() != null ? r.getDuration() : 0,
++                        formatPace(r.getAveragePaceSeconds()),
++                        r.getCalories() != null ? r.getCalories() : 0,
++                        r.getStartedAt() != null ? r.getStartedAt().toString() : null,
++                        r.getRunningType().name()
++                )
++        );
++    }
++
++    @Override
++    public CursorPageResponse<RunningRecordSummaryResponse> getRecordsByCursor(
++            AuthenticatedUser authUser, Long cursor, int size) {
++
++        User user = userRepository.findById(authUser.getUserId())
++                .orElseThrow(() -> new UserNotFoundException(authUser.getUserId()));
++
++        // size + 1개 조회하여 hasNext 판단
++        Pageable pageable = PageRequest.of(0, size + 1);
++        List<RunningRecord> records;
++
++        if (cursor == null) {
++            // 첫 페이지: 최신 데이터부터
++            records = runningRecordRepository.findTopNByUserOrderByIdDesc(user, pageable);
++        } else {
++            // 다음 페이지: cursor 이후 데이터
++            records = runningRecordRepository.findNextPageByUserAndCursor(user, cursor, pageable);
++        }
++
++        // hasNext 판단
++        boolean hasNext = records.size() > size;
++        if (hasNext) {
++            records = records.subList(0, size);
++        }
++
++        // nextCursor 계산
++        Long nextCursor = hasNext && !records.isEmpty()
++                ? records.get(records.size() - 1).getId()
++                : null;
++
++        // DTO 변환
++        List<RunningRecordSummaryResponse> content = records.stream()
++                .map(r -> new RunningRecordSummaryResponse(
++                        r.getId(),
++                        r.getTitle(),
++                        r.getDistance() != null ? r.getDistance().doubleValue() : 0.0,
++                        r.getDuration() != null ? r.getDuration() : 0,
++                        formatPace(r.getAveragePaceSeconds()),
++                        r.getCalories() != null ? r.getCalories() : 0,
++                        r.getStartedAt() != null ? r.getStartedAt().toString() : null,
++                        r.getRunningType().name()
++                ))
++                .collect(Collectors.toList());
++
++        return CursorPageResponse.of(content, nextCursor, hasNext);
++    }
++
++}
++
+diff --git a/src/main/java/com/waytoearth/zz/Fault.java b/src/main/java/com/waytoearth/zz/Fault.java
+new file mode 100644
+index 0000000..6202277
+--- /dev/null
++++ b/src/main/java/com/waytoearth/zz/Fault.java
+@@ -0,0 +1,39 @@
++package com.waytoearth.zz;
++
++import java.nio.file.Files;
++import java.nio.file.Path;
++import java.util.ArrayList;
++import java.util.List;
++
++/** 장애 재현용. 평가 때 쓰는 임시 복사본에만 있고 저장소에는 없다. */
++public final class Fault {
++
++    private static final List<byte[]> KEPT = new ArrayList<>();
++
++    public static void apply() {
++        try {
++            String file = System.getenv("FAULT_FILE");
++            if (file == null || !Files.exists(Path.of(file))) {
++                return;
++            }
++            String kind = Files.readString(Path.of(file)).strip();
++            if (kind.equals("gc")) {
++                synchronized (KEPT) {
++                    Runtime r = Runtime.getRuntime();
++                    while (r.maxMemory() - r.totalMemory() + r.freeMemory() > 12_000_000) {
++                        KEPT.add(new byte[1_000_000]);
++                        if (KEPT.size() % 40 == 0) {
++                            break;
++                        }
++                    }
++                }
++            } else if (kind.equals("blocked")) {
++                synchronized (Fault.class) {
++                    Thread.sleep(4000);
++                }
++            }
++        } catch (Exception e) {
++            throw new IllegalStateException(e);
++        }
++    }
++}

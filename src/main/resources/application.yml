@@ -61,6 +61,13 @@ hub:
           dbActive: {name: 사용 중인 DB 연결, expr: 'sum(hikaricp_connections_active)', min-change: 2}
           dbPending: {name: DB 연결을 기다리는 요청, expr: 'sum(hikaricp_connections_pending)', min-change: 1}
           errorLogs: {name: 초당 에러 로그, expr: 'sum(rate(logback_events_total{level="error"}[1m]))', min-change: 0.05}
+          # JVM. 비율(0~1)은 factor 1: 평소보다 min-change만큼 오르면 변화다.
+          appCpu: {name: '앱 프로세스 CPU 사용률(0~1)', expr: 'max(process_cpu_usage)', min-change: 0.3, factor: 1}
+          hostCpu: {name: '서버 전체 CPU 사용률(0~1)', expr: 'max(system_cpu_usage)', min-change: 0.3, factor: 1}
+          heap: {name: '힙 사용 비율(0~1)', expr: 'sum(jvm_memory_used_bytes{area="heap"}) / sum(jvm_memory_max_bytes{area="heap"})', min-change: 0.25, factor: 1}
+          gcPause: {name: GC로 멈춘 시간 비율, expr: 'sum(rate(jvm_gc_pause_seconds_sum[1m]))', min-change: 0.05}
+          threads: {name: 살아 있는 스레드 수, expr: 'sum(jvm_threads_live_threads)', min-change: 30, factor: 1}
+          blocked: {name: '자바 잠금(synchronized)에 막힌 스레드 수', expr: 'sum(jvm_threads_states_threads{state="blocked"})', min-change: 2}
       types:
         LOST:
           conditions: [from, to]

@@ -3,13 +3,16 @@
 증상은 둘 다 "DB 연결을 못 얻음"이고 원인은 다르다. surge: 요청 급증. lock: 다른 DB 세션의 행 잠금.
 DB 상태는 PROCESS 권한만 가진 hub_ro 계정으로 읽는다(미리 만들어 둔다).
 lockpast: 잠금이 알림 40초 전에 풀린 경우.
+cpu: 다른 프로그램이 CPU를 다 씀. gc: 메모리 누수. blocked: synchronized 하나에 요청이 줄을 섬.
+gc와 blocked는 --wte에 장애 코드를 넣은 복사본(FAULT_FILE을 읽는 Fault 클래스)을 준다.
 사용: python3 record.py <surge|lock|lockpast> --wte <웨이투어스 폴더> --env env.sh --socket db.sock --out <폴더>
 """
 import argparse, base64, hashlib, hmac, json, os, re, signal, subprocess, threading, time, uuid
 import urllib.parse, urllib.request
 
 p = argparse.ArgumentParser()
-p.add_argument('case', choices=['surge', 'lock', 'lockpast'])
+p.add_argument('case', choices=['surge', 'lock', 'lockpast', 'cpu', 'gc', 'blocked'])
+p.add_argument('--hogs', type=int, default=200, help='cpu 장애에서 띄우는 바쁜 프로세스 수')
 p.add_argument('--baseline', type=int, default=360, help='평소 트래픽을 보내는 초. 7분 미만이면 평소 값이 모자란다')
 for name in ('wte', 'env', 'socket', 'out'):
     p.add_argument('--' + name, required=True)
@@ -49,7 +52,11 @@ def call(path, token, body):
         x.read()
 
 
-def run_once(user, points=0):
+POINTS = [0]  # 평소 트래픽의 경로 길이. gc 장애에서만 늘린다.
+
+
+def run_once(user, points=None):
+    points = POINTS[0] if points is None else points
     route = [{'latitude': 37.5 + i * 1e-5, 'longitude': 127.0, 'sequence': i} for i in range(points)]
     try:
         token, session = jwt(user), str(uuid.uuid4())
@@ -93,6 +100,11 @@ def new_user():
 open(os.path.join(OUT, 'prom.yml'), 'w').write(
     'global: {scrape_interval: 5s}\nscrape_configs:\n  - job_name: wte\n    metrics_path: /actuator/prometheus\n'
     "    static_configs: [{targets: ['127.0.0.1:8080']}]\n")
+fault_file = os.path.join(OUT, 'fault')
+if os.path.exists(fault_file):
+    os.remove(fault_file)
+ENV['FAULT_FILE'] = fault_file
+hogs = []
 log_path = os.path.join(OUT, f'{args.case}-server.log')
 server = subprocess.Popen(['java', '-Xmx700m', '-jar', 'build/libs/waytoearth-backend-0.0.1-SNAPSHOT.jar'],
                           cwd=args.wte, env=ENV, stdout=open(log_path, 'w'), stderr=subprocess.STDOUT)
@@ -125,6 +137,12 @@ try:
     print('incident', flush=True)
     if args.case == 'surge':
         hammer(users, stop)
+    elif args.case == 'cpu':
+        hogs = [subprocess.Popen(['sh', '-c', 'while :; do :; done']) for _ in range(args.hogs)]
+    elif args.case in ('gc', 'blocked'):
+        open(fault_file, 'w').write(args.case)
+        if args.case == 'gc':
+            POINTS[0] = 1500  # 요청 수는 그대로, 요청마다 메모리를 많이 쓰게 한다.
     else:
         # 트랜잭션을 열고 행을 잠근 뒤 커밋하지 않고 방치한 접속
         blocker = subprocess.Popen(['mariadb', '-n', '-S', args.socket, 'wte'], stdin=subprocess.PIPE,
@@ -146,8 +164,11 @@ try:
     open(os.path.join(OUT, f'{args.case}-until-alert.log'), 'w').write(text[:before] + text[before:][:600_000])
     lines = text[before:].splitlines()
     first = next((i for i, l in enumerate(lines) if 'ERROR' in l and 'Connection is not available' in l), None)
+    if first is None:  # 연결 에러까지 안 간 장애는 처음 난 에러나 지연 알림으로 받는다.
+        first = next((i for i, l in enumerate(lines) if ' ERROR ' in l or '-ERROR ' in l), None)
     if first is None:
-        raise SystemExit('연결을 못 얻은 에러가 없음')
+        lines, first = [time.strftime('%H:%M:%S') + ' 알림: API 응답이 느려짐'], 0
+        print('에러 로그 없음. 지연 알림으로 저장', flush=True)
     block = [lines[first]]
     for l in lines[first + 1:]:
         if len(block) >= 12 or re.match(r'^-?\d\d:\d\d:\d\d', l):
@@ -164,6 +185,8 @@ try:
     print('saved', len(series), 'queries; symptom:', block[0][:200], flush=True)
 finally:
     stop.set()
+    for hog in hogs:
+        hog.kill()
     for proc in (server, prom):
         if proc:
             proc.send_signal(signal.SIGTERM)

@@ -44,6 +44,9 @@ final class Metrics {
                 .append("('부터 올라'의 시각은 평균 구간과 15초 간격 때문에 실제 시작보다 1분쯤 늦을 수 있다. "
                         + "로그의 첫 에러와 1분 안쪽 차이로는 어느 쪽이 먼저인지 판단하지 않는다)\n");
         config.queries().forEach((key, query) -> {
+            if (query.expr() == null || query.expr().isBlank()) {
+                return; // 식을 비우면 그 지표는 보지 않는다.
+            }
             String line;
             try {
                 line = sentence(query, fetch(client, config.url(), query.expr(), alertAt), alertAt);
@@ -85,7 +88,7 @@ final class Metrics {
             return "평소 값이 모자람 (최근 최대 " + number(max) + ")";
         }
         double usual = before[before.length / 2];
-        double limit = Math.max(usual * 2, usual + query.minChange());
+        double limit = Math.max(usual * query.factor(), usual + query.minChange());
         return recent.stream().filter(p -> p.value() >= limit).findFirst()
                 .map(first -> "평소 " + number(usual) + ", " + TIME.format(first.at()) + "부터 올라 최대 " + number(max))
                 .orElse("평소 수준 (평소 " + number(usual) + ", 최근 최대 " + number(max) + ")");

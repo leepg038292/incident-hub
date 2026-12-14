@@ -61,8 +61,12 @@ public record HubProperties(
     public record Metrics(String url, Map<String, Query> queries) {
     }
 
-    /** minChange보다 작게 움직인 것은 변화로 보지 않는다. */
-    public record Query(String name, String expr, @DefaultValue("1") double minChange) {
+    /**
+     * 평소의 factor배와 평소+minChange 중 큰 값을 넘어야 변화로 본다.
+     * 0~1 사이 비율은 평소가 0.5를 넘으면 2배가 될 수 없으므로 factor를 1로 둔다.
+     */
+    public record Query(String name, String expr, @DefaultValue("1") double minChange,
+                        @DefaultValue("2") double factor) {
     }
 
     public record IncidentType(@DefaultValue List<String> conditions,
