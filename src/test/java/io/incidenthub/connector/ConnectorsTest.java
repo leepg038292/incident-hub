@@ -45,6 +45,22 @@ class ConnectorsTest {
         return new Connectors(List.of(all), env, properties);
     }
 
+    @Test
+    void 설정으로_끄면_값이_있어도_돌지_않는다() {
+        Connector a = connector("a", "db", Duration.ofSeconds(1), () -> "a");
+        Connector b = connector("b", "db", Duration.ofSeconds(1), () -> "b");
+        for (String id : List.of("a", "b")) {
+            set(id, "url", "x");
+            set(id, "user", "y");
+        }
+        env.setProperty("hub.services.shop.disabled", "a, other");
+        var connectors = connectors(a, b);
+        assertThat(connectors.state("shop", a)).isEqualTo(Connectors.State.끔);
+        assertThat(connectors.onAlert("shop")).containsEntry("db", "b");
+        env.setProperty("hub.disabled", "b");
+        assertThat(connectors.state("shop", b)).isEqualTo(Connectors.State.끔);
+    }
+
     private void set(String connector, String key, String value) {
         env.setProperty("hub.services.shop.connectors." + connector + "." + key, value);
     }

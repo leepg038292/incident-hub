@@ -58,6 +58,14 @@ class RedisConnector implements Connector {
     public String onAlert(String service, Settings settings) {
         String header = "[Redis 상태: 알림 직후 한 번 조회]\n";
         try (Jedis redis = new Jedis(URI.create(settings.get("url")), TIMEOUT_MS)) {
+            // 주소에 넣지 않고 따로 적을 수 있다. 특수문자가 있는 비밀번호는 이쪽이 편하다.
+            if (!settings.get("password").isBlank()) {
+                if (settings.get("user").isBlank()) {
+                    redis.auth(settings.get("password"));
+                } else {
+                    redis.auth(settings.get("user"), settings.get("password"));
+                }
+            }
             return header + describe(parse(redis.info())) + slow(redis.slowlogGet(32), Instant.now());
         } catch (JedisException | IllegalArgumentException e) {
             LoggerFactory.getLogger(RedisConnector.class).warn("Redis를 읽지 못했습니다. {}", e.getMessage());

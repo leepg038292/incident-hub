@@ -51,6 +51,7 @@ class PrometheusConnector implements Connector {
         Map<String, HubProperties.Query> queries = settings
                 .bind("queries", Bindable.mapOf(String.class, HubProperties.Query.class)).orElse(Map.of());
         return queries.isEmpty() ? ""
-                : Metrics.describe(new HubProperties.Metrics(settings.get("url"), queries), alertAt);
+                : Metrics.describe(new HubProperties.Metrics(settings.get("url"), queries), alertAt,
+                Http.authorized(settings));
     }
 }

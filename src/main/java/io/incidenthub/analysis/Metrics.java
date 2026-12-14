@@ -35,10 +35,14 @@ final class Metrics {
     }
 
     static String describe(HubProperties.Metrics config, Instant alertAt) {
+        return describe(config, alertAt, Http.client());
+    }
+
+    static String describe(HubProperties.Metrics config, Instant alertAt, RestClient http) {
         if (config == null || config.url() == null || config.url().isBlank() || config.queries() == null) {
             return "";
         }
-        RestClient client = Http.client();
+        RestClient client = http;
         StringBuilder out = new StringBuilder("[지표 — 알림 시각 ").append(TIME.format(alertAt))
                 .append(" 기준. 평소는 최근 5분을 뺀 앞 25분의 중앙값]\n")
                 .append("('부터 올라'의 시각은 평균 구간과 15초 간격 때문에 실제 시작보다 1분쯤 늦을 수 있다. "

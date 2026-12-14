@@ -39,7 +39,8 @@ class ElasticsearchConnector extends Probe {
     @Override
     String read(Settings settings) {
         String base = settings.get("url").replaceAll("/$", "");
-        var client = Http.authorized(settings.get("user"), settings.get("password"), "");
+        var client = settings.get("api-key").isBlank() ? Http.authorized(settings)
+                : Http.client().mutate().defaultHeader("Authorization", "ApiKey " + settings.get("api-key")).build();
         return "cluster: " + cut(client.get().uri(base + "/_cluster/health").retrieve().body(String.class), 600) + "\n"
                 + "nodes:\n" + client.get().uri(base + "/_cat/nodes?v&h=name,heap.percent,ram.percent,cpu").retrieve().body(String.class)
                 + "red 인덱스:\n" + Objects.requireNonNullElse(

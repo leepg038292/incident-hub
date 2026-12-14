@@ -38,13 +38,13 @@ class ActuatorConnector extends Probe {
     @Override
     String read(Settings settings) {
         String base = settings.get("url").replaceAll("/$", "");
-        return "health: " + get(base + "/health") + "\ninfo: " + get(base + "/info") + "\n";
+        return "health: " + get(settings, base + "/health") + "\ninfo: " + get(settings, base + "/info") + "\n";
     }
 
-    private static String get(String url) {
+    private static String get(Settings settings, String url) {
         try {
             // 상태가 DOWN이면 503이지만 본문에 이유가 있다.
-            return Http.client().get().uri(url)
+            return Http.authorized(settings).get().uri(url)
                     .exchange((request, response) -> cut(new String(response.getBody().readAllBytes(), StandardCharsets.UTF_8), 1200));
         } catch (RuntimeException e) {
             return "확인 불가 (" + e.getClass().getSimpleName() + ")";

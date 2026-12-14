@@ -31,6 +31,10 @@ public final class ThreadDumps {
 
     /** url이 비어 있으면 빈 글. "file:"이면 저장해 둔 결과를 읽는다. appPackage로 시작하는 줄만 앱 코드로 본다. */
     public static String describe(String url, String appPackage) {
+        return describe(url, appPackage, Http.client());
+    }
+
+    static String describe(String url, String appPackage, RestClient http) {
         if (url == null || url.isBlank()) {
             return "";
         }
@@ -39,7 +43,7 @@ public final class ThreadDumps {
             if (url.startsWith("file:")) {
                 return Files.readString(Path.of(url.substring(5)));
             }
-            RestClient client = Http.client();
+            RestClient client = http;
             List<JsonNode> dumps = new ArrayList<>();
             for (int i = 0; i < SAMPLES; i++) {
                 if (i > 0) {

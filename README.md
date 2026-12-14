@@ -26,7 +26,10 @@
 | | mysql | url, user, password | 접속 수, 잠금, 긴 쿼리 | 컨테이너 |
 | 캐시 | redis | url | 메모리, 접속, 느린 명령 | 컨테이너 |
 | 메시지 큐 | kafka | bootstrap-servers | 소비자 그룹별 밀린 수 | 컨테이너 |
-| | rabbitmq | url, user, password | 큐별 쌓인 수, 소비자 | 컨테이너 |
+| 에러 | sentry-issues | token, org, project | 24시간 이슈의 빈도, 영향 사용자 | **흉내 서버만** |
+| DB | mongodb | url, user, password | 접속, 메모리, 긴 작업 | 컨테이너 |
+| 클라우드 | datadog | api-key, app-key, url, query | 울리는 모니터, 에러 로그 | **흉내 서버만** |
+| 메시지 큐 | rabbitmq | url, user, password | 큐별 쌓인 수, 소비자 | 컨테이너 |
 | 검색 | elasticsearch | url, user, password | 클러스터 상태, 노드 | 컨테이너 |
 | 서버 | server | disks | CPU, 메모리, 디스크 (hub가 도는 컴퓨터) | 리눅스 |
 | 네트워크 | healthcheck | targets | 접속, 응답 코드, 인증서 만료 | 로컬 (인증서는 미확인) |
@@ -36,6 +39,26 @@
 | 배포·변경 | github | repo, token | 커밋, 배포 기록, 워크플로 | **흉내 서버만** |
 | 범용 | http | urls, headers | 적은 주소의 응답 | 흉내 서버 |
 | | command | commands | 적은 명령의 출력 | 로컬 명령 |
+
+### 켜고 끄기
+
+- 첫 번째 설정 값을 비우면 꺼집니다.
+- 값이 있어도 끄기: `hub.services.<서비스>.disabled: redis,kafka` (환경 변수 `WAYTOEARTH_DISABLED`), 모든 서비스는 `HUB_DISABLED`, 도구 하나는 `connectors.<도구>.enabled: false`
+- hub를 시작할 때 서비스별로 켜짐, 꺼짐, 설정 부족, 끔을 로그로 출력합니다.
+
+### 비밀번호와 키
+
+환경 변수에 값을 직접 넣거나, 값 대신 아래처럼 적으면 시작할 때 읽어 옵니다. 모든 설정(Slack 토큰 포함)에 적용됩니다.
+
+| 적는 값 | 읽는 곳 |
+|---|---|
+| `ssm:/shop/db-password` | AWS SSM Parameter Store |
+| `secretsmanager:shop/db` | AWS Secrets Manager (값 전체를 문자열로. JSON 안의 항목 고르기는 안 됨) |
+| `secret-file:/run/secrets/db` | 파일 (Docker, Kubernetes secret) |
+
+AWS 인증은 aws 명령의 기본 방식(역할, 프로필)을 쓰고 지역은 `HUB_SECRETS_REGION`입니다. 읽지 못하면 경고를 남기고 빈 값이 됩니다. 값이 바뀌면 hub를 다시 켜야 합니다.
+
+인증 설정: threaddump, prometheus, actuator, loki는 `token` 또는 `user`·`password`, elasticsearch는 `api-key`도 됩니다. kafka는 `security-protocol`, `sasl-mechanism`, `user`, `password`, `truststore`, `truststore-password`를 씁니다.
 
 `command`는 설정 파일에 적은 명령을 hub 계정 권한으로 실행합니다. 읽기 명령만 적고, 설정 파일을 고칠 수 있는 사람을 제한해야 합니다.
 

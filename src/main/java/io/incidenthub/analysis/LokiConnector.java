@@ -41,9 +41,14 @@ class LokiConnector extends Probe {
     @Override
     String read(Settings settings) {
         Instant now = Instant.now();
-        String body = Http.authorized(settings.get("user"), settings.get("password"), "").get()
+        String body = Http.authorized(settings).get()
                 .uri(settings.get("url").replaceAll("/$", "") + "/loki/api/v1/query_range?query={q}&start={s}&end={e}&limit=40&direction=backward",
                         settings.get("query"), now.minusSeconds(900).getEpochSecond(), now.getEpochSecond())
+                .headers(h -> {
+                    if (!settings.get("tenant").isBlank()) {
+                        h.set("X-Scope-OrgID", settings.get("tenant"));
+                    }
+                })
                 .retrieve().body(String.class);
         List<String> lines = new ArrayList<>();
         JsonMapper.shared().readTree(body).path("data").path("result")

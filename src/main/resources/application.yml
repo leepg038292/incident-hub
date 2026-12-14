@@ -10,6 +10,10 @@ spring:
     open-in-view: false
 
 hub:
+  disabled: ${HUB_DISABLED:}
+  # 설정 값에 ssm:/경로, secretsmanager:이름, secret-file:/경로를 적으면 시작할 때 읽어 온다.
+  secrets:
+    region: ${HUB_SECRETS_REGION:}
   # 토큰이 비어 있으면 해당 API는 모두 거절한다.
   alert-token: ${HUB_ALERT_TOKEN:}
   admin-token: ${HUB_ADMIN_TOKEN:}
@@ -44,6 +48,8 @@ hub:
       base-url: ${WAYTOEARTH_BASE_URL:http://localhost:8080/v1/admin}
       token: ${WAYTOEARTH_TOKEN:}
       # 조사에 읽는 곳. 주소를 채운 것만 켜진다(모두 읽기만 한다). enabled: false를 적으면 값이 있어도 끈다.
+      # 켜진 도구를 끄려면 쉼표로 적는다. 예: redis,kafka (모든 서비스에서 끄려면 HUB_DISABLED)
+      disabled: ${WAYTOEARTH_DISABLED:}
       connectors:
         git:
           repo: ${WAYTOEARTH_REPO:}
@@ -53,6 +59,9 @@ hub:
         threaddump:
           # Actuator의 /actuator/threaddump 주소. 인증 없이 열려 있으면 운영에는 쓰지 않는다.
           url: ${WAYTOEARTH_THREADDUMP:}
+          token: ${WAYTOEARTH_ACTUATOR_TOKEN:}
+          user: ${WAYTOEARTH_ACTUATOR_USER:}
+          password: ${WAYTOEARTH_ACTUATOR_PASSWORD:}
           app-package: com.waytoearth
         mariadb:
           # 읽기 전용 계정(PROCESS 권한). 주소에 DB 이름은 넣지 않는다.
@@ -62,18 +71,25 @@ hub:
         redis:
           # redis://[:비밀번호@]호스트:포트
           url: ${WAYTOEARTH_REDIS:}
+          user: ${WAYTOEARTH_REDIS_USER:}
+          password: ${WAYTOEARTH_REDIS_PASSWORD:}
         docker:
           # 볼 컨테이너 이름을 쉼표로 적는다. 적은 것만 읽는다.
           containers: ${WAYTOEARTH_CONTAINERS:}
         prometheus:
           # 식은 Spring Boot의 기본 지표 이름이다.
           url: ${WAYTOEARTH_PROMETHEUS:}
+          token: ${WAYTOEARTH_PROMETHEUS_TOKEN:}
+          user: ${WAYTOEARTH_PROMETHEUS_USER:}
+          password: ${WAYTOEARTH_PROMETHEUS_PASSWORD:}
           queries:
             requests: {name: 초당 HTTP 요청 수, expr: 'sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[1m]))', min-change: 1}
             errors5xx: {name: HTTP 5xx 비율, expr: 'sum(rate(http_server_requests_seconds_count{status=~"5.."}[1m])) / sum(rate(http_server_requests_seconds_count[1m]))', min-change: 0.05}
             latency: {name: 평균 응답 시간(초), expr: 'sum(rate(http_server_requests_seconds_sum{uri!~"/actuator.*"}[1m])) / sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[1m]))', min-change: 0.3}
             dbActive: {name: 사용 중인 DB 연결, expr: 'sum(hikaricp_connections_active)', min-change: 2}
             dbPending: {name: DB 연결을 기다리는 요청, expr: 'sum(hikaricp_connections_pending)', min-change: 1}
+            externalLatency: {name: 가장 느린 외부 호출의 평균 응답 시간(초), expr: 'max(sum by (client_name) (rate(http_client_requests_seconds_sum[1m])) / sum by (client_name) (rate(http_client_requests_seconds_count[1m])))', min-change: 0.3}
+            externalErrors: {name: 초당 실패한 외부 호출, expr: 'sum(rate(http_client_requests_seconds_count{outcome=~"SERVER_ERROR|CLIENT_ERROR|UNKNOWN"}[1m]))', min-change: 0.05}
             errorLogs: {name: 초당 에러 로그, expr: 'sum(rate(logback_events_total{level="error"}[1m]))', min-change: 0.05}
             # JVM. 비율(0~1)은 factor 1: 평소보다 min-change만큼 오르면 변화다.
             appCpu: {name: '앱 프로세스 CPU 사용률(0~1)', expr: 'max(process_cpu_usage)', min-change: 0.3, factor: 1}
@@ -85,16 +101,19 @@ hub:
         # 아래는 채운 것만 켜진다. 다른 서비스는 같은 모양을 복사해 쓴다.
         postgres: {url: '${WAYTOEARTH_POSTGRES_URL:}', user: '${WAYTOEARTH_POSTGRES_USER:}', password: '${WAYTOEARTH_POSTGRES_PASSWORD:}'}
         mysql: {url: '${WAYTOEARTH_MYSQL_URL:}', user: '${WAYTOEARTH_MYSQL_USER:}', password: '${WAYTOEARTH_MYSQL_PASSWORD:}'}
-        elasticsearch: {url: '${WAYTOEARTH_ELASTICSEARCH:}', user: '${WAYTOEARTH_ELASTICSEARCH_USER:}', password: '${WAYTOEARTH_ELASTICSEARCH_PASSWORD:}'}
+        elasticsearch: {url: '${WAYTOEARTH_ELASTICSEARCH:}', user: '${WAYTOEARTH_ELASTICSEARCH_USER:}', password: '${WAYTOEARTH_ELASTICSEARCH_PASSWORD:}', api-key: '${WAYTOEARTH_ELASTICSEARCH_API_KEY:}'}
         rabbitmq: {url: '${WAYTOEARTH_RABBITMQ:}', user: '${WAYTOEARTH_RABBITMQ_USER:}', password: '${WAYTOEARTH_RABBITMQ_PASSWORD:}'}
-        kafka: {bootstrap-servers: '${WAYTOEARTH_KAFKA:}'}
-        loki: {url: '${WAYTOEARTH_LOKI:}', query: '${WAYTOEARTH_LOKI_QUERY:}', user: '${WAYTOEARTH_LOKI_USER:}', password: '${WAYTOEARTH_LOKI_PASSWORD:}'}
-        actuator: {url: '${WAYTOEARTH_ACTUATOR:}'}
+        kafka: {bootstrap-servers: '${WAYTOEARTH_KAFKA:}', security-protocol: '${WAYTOEARTH_KAFKA_PROTOCOL:}', sasl-mechanism: '${WAYTOEARTH_KAFKA_SASL:}', user: '${WAYTOEARTH_KAFKA_USER:}', password: '${WAYTOEARTH_KAFKA_PASSWORD:}', truststore: '${WAYTOEARTH_KAFKA_TRUSTSTORE:}', truststore-password: '${WAYTOEARTH_KAFKA_TRUSTSTORE_PASSWORD:}'}
+        loki: {url: '${WAYTOEARTH_LOKI:}', query: '${WAYTOEARTH_LOKI_QUERY:}', user: '${WAYTOEARTH_LOKI_USER:}', password: '${WAYTOEARTH_LOKI_PASSWORD:}', token: '${WAYTOEARTH_LOKI_TOKEN:}', tenant: '${WAYTOEARTH_LOKI_TENANT:}'}
+        actuator: {url: '${WAYTOEARTH_ACTUATOR:}', token: '${WAYTOEARTH_ACTUATOR_TOKEN:}', user: '${WAYTOEARTH_ACTUATOR_USER:}', password: '${WAYTOEARTH_ACTUATOR_PASSWORD:}'}
         server: {disks: '${WAYTOEARTH_DISKS:}'}
         healthcheck: {targets: '${WAYTOEARTH_TARGETS:}'}
         kubernetes: {namespace: '${WAYTOEARTH_K8S_NAMESPACE:}'}
         cloudwatch: {log-group: '${WAYTOEARTH_AWS_LOG_GROUP:}', region: '${WAYTOEARTH_AWS_REGION:}'}
         github: {repo: '${WAYTOEARTH_GITHUB_REPO:}', token: '${WAYTOEARTH_GITHUB_TOKEN:}'}
+        mongodb: {url: '${WAYTOEARTH_MONGODB:}', user: '${WAYTOEARTH_MONGODB_USER:}', password: '${WAYTOEARTH_MONGODB_PASSWORD:}'}
+        datadog: {api-key: '${WAYTOEARTH_DATADOG_API_KEY:}', app-key: '${WAYTOEARTH_DATADOG_APP_KEY:}', url: '${WAYTOEARTH_DATADOG_URL:}'}
+        sentry-issues: {token: '${WAYTOEARTH_SENTRY_TOKEN:}', org: '${SENTRY_ORG:}', project: '${WAYTOEARTH_SENTRY_PROJECT:}'}
         # 목록에 없는 도구는 http(주소 이름: 주소, headers)와 command(이름: [명령, 인자…])로 붙인다.
       types:
         LOST:

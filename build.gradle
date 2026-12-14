@@ -29,6 +29,7 @@ dependencies {
     runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
     // 대상 서비스의 Redis 상태를 읽는다
     implementation 'redis.clients:jedis'
+    implementation 'org.mongodb:mongodb-driver-sync'
     implementation 'org.apache.kafka:kafka-clients'
     runtimeOnly 'org.postgresql:postgresql'
     runtimeOnly 'com.mysql:mysql-connector-j'

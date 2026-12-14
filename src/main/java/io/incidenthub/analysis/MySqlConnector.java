@@ -41,7 +41,9 @@ class MySqlConnector extends Probe {
             new Sql.Query("잠금을 기다리는 트랜잭션", """
                     select r.trx_mysql_thread_id waiting, b.trx_mysql_thread_id blocker, timestampdiff(second, r.trx_wait_started, now()) waited_seconds, r.trx_query waiting_query, b.trx_query blocker_query from performance_schema.data_lock_waits w join information_schema.innodb_trx r on r.trx_id = w.requesting_engine_transaction_id join information_schema.innodb_trx b on b.trx_id = w.blocking_engine_transaction_id limit 10"""),
             new Sql.Query("5초 넘게 도는 쿼리", """
-                    select id, time seconds, state, info query from information_schema.processlist where command = 'Query' and time >= 5 order by time desc limit 5"""));
+                    select id, time seconds, state, info query from information_schema.processlist where command = 'Query' and time >= 5 order by time desc limit 5"""),
+            new Sql.Query("평균이 느린 쿼리(누적)", """
+                    select count_star calls, round(avg_timer_wait / 1000000000) avg_ms, digest_text query from performance_schema.events_statements_summary_by_digest where schema_name not in ('performance_schema', 'information_schema', 'mysql', 'sys') order by avg_timer_wait desc limit 5"""));
 
     @Override
     String read(Settings settings) throws SQLException {

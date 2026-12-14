@@ -507,3 +507,21 @@
 - 읽히는지만 확인했다. 이 정보로 원인 분석이 나아지는지는 재지 않았다.
 - 도구가 많아지면 AI가 받는 글에 상관없는 정보가 늘어 오히려 틀릴 수 있다. 재지 않았다.
 - AWS, Kubernetes, GitHub는 실물에서 확인하지 않았다.
+
+## 비밀 값 저장소, 켜고 끄기, 인증, 도구 3개 추가 (2026-12-14)
+
+**왜**: 운영 환경의 서버는 대부분 비밀번호나 키가 필요하고, 값을 설정 파일에 적을 수 없다. 프로젝트마다 쓰는 도구가 달라 끌 수도 있어야 한다.
+
+**바꾼 것**
+- 값에 `ssm:`, `secretsmanager:`, `secret-file:`을 적으면 시작할 때 실제 값으로 바꾼다(`EnvironmentPostProcessor`). 도구마다 따로 만들지 않고 설정 전체에 한 번 적용
+- 끄기: 도구별, 서비스별 목록, 전체 목록
+- 인증 추가: Kafka(SASL, TLS 설정), Redis 계정, threaddump·prometheus·actuator·loki의 토큰/계정, Elasticsearch API 키
+- 도구 추가: mongodb, datadog, sentry-issues (총 24개). Kubernetes에 사용량과 문제 파드 로그, PostgreSQL·MySQL에 느린 쿼리 통계, 지표에 외부 호출 응답 시간과 실패
+
+**확인**: 테스트 41개 통과. 비밀번호를 건 Redis, MongoDB, Kafka(SASL PLAIN)에서 읽기 확인. Kafka는 틀린 비밀번호에 "확인 불가". 실제 앱을 띄워 파일과 SSM(흉내 aws 명령)에서 읽은 값으로 도구가 켜지고 끈 도구는 꺼지는 것을 확인.
+
+**한계**
+- SSM, Secrets Manager, Datadog, Sentry 이슈, Kubernetes는 흉내로만 확인했다.
+- TLS(인증서) 접속은 어떤 도구도 확인하지 않았다.
+- 외부 호출 지표는 대상 앱이 `http_client_requests`를 내보낼 때만 나온다. 확인하지 않았다.
+- 느린 쿼리 통계에는 hub 자신의 조회도 섞인다.

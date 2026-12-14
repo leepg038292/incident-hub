@@ -22,6 +22,11 @@ final class Http {
         return value == null ? client : client.mutate().defaultHeader("Authorization", value).build();
     }
 
+    /** 설정에 token 또는 user·password가 있으면 붙인다. */
+    static RestClient authorized(io.incidenthub.connector.Settings settings) {
+        return authorized(settings.get("user"), settings.get("password"), settings.get("token"));
+    }
+
     static RestClient client() {
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(3));

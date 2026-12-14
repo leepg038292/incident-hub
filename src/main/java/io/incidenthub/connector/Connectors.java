@@ -3,6 +3,7 @@ package io.incidenthub.connector;
 import io.incidenthub.config.HubProperties;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.context.properties.bind.Bindable;
 import org.springframework.boot.context.properties.bind.Binder;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
@@ -65,7 +66,8 @@ public class Connectors {
 
     State state(String service, Connector c) {
         Settings settings = settings(service, c);
-        if (settings.get("enabled").equalsIgnoreCase("false")) {
+        if (settings.get("enabled").equalsIgnoreCase("false")
+                || listed("hub.services." + service + ".disabled", c.id()) || listed("hub.disabled", c.id())) {
             return State.끔;
         }
         List<String> missing = missing(service, c);
@@ -73,6 +75,12 @@ public class Connectors {
             return State.켜짐;
         }
         return missing.contains(c.requiredSettings().getFirst()) ? State.꺼짐 : State.설정_부족;
+    }
+
+    /** 쉼표로 적은 목록(환경 변수 하나로 여러 도구를 끈다) */
+    private boolean listed(String property, String id) {
+        return binder.bind(property, Bindable.listOf(String.class)).orElse(List.of()).stream()
+                .anyMatch(name -> name.strip().equalsIgnoreCase(id));
     }
 
     /** 켜져 있을 때만 설정을 준다. 글이 아니라 도구를 직접 만드는 곳(git, 로그 파일)에서 쓴다. */

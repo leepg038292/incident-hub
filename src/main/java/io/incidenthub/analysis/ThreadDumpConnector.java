@@ -33,6 +33,6 @@ class ThreadDumpConnector implements Connector {
 
     @Override
     public String onAlert(String service, Settings settings) {
-        return ThreadDumps.describe(settings.get("url"), settings.get("app-package"));
+        return ThreadDumps.describe(settings.get("url"), settings.get("app-package"), Http.authorized(settings));
     }
 }

@@ -44,6 +44,8 @@ class PostgresConnector extends Probe {
                     select a.pid, b.pid blocker, extract(epoch from now() - a.query_start)::int waited_seconds, a.query, b.state blocker_state, b.query blocker_query from pg_stat_activity a join lateral unnest(pg_blocking_pids(a.pid)) p(pid) on true join pg_stat_activity b on b.pid = p.pid limit 10"""),
             new Sql.Query("5초 넘게 도는 쿼리", """
                     select pid, extract(epoch from now() - query_start)::int seconds, state, query from pg_stat_activity where state <> 'idle' and pid <> pg_backend_pid() and query_start < now() - interval '5 seconds' order by query_start limit 5"""),
+            new Sql.Query("평균이 느린 쿼리(누적, pg_stat_statements 확장 필요)", """
+                    select calls, round(mean_exec_time) avg_ms, query from pg_stat_statements order by mean_exec_time desc limit 5"""),
             new Sql.Query("데드락 누적", """
                     select datname, deadlocks from pg_stat_database where deadlocks > 0"""));
 

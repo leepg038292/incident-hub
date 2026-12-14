@@ -48,12 +48,38 @@ class KafkaConnector extends Probe {
         return Duration.ofSeconds(20);
     }
 
+    /** security-protocol(SASL_SSL 등), sasl-mechanism, user, password, truststore, truststore-password */
+    static void secure(Properties config, Settings settings) {
+        put(config, "security.protocol", settings.get("security-protocol"));
+        put(config, "ssl.truststore.location", settings.get("truststore"));
+        put(config, "ssl.truststore.password", settings.get("truststore-password"));
+        if (!settings.get("user").isBlank()) {
+            String mechanism = orDefault(settings, "sasl-mechanism", "PLAIN");
+            String module = mechanism.startsWith("SCRAM") ? "org.apache.kafka.common.security.scram.ScramLoginModule"
+                    : "org.apache.kafka.common.security.plain.PlainLoginModule";
+            config.put("sasl.mechanism", mechanism);
+            config.put("sasl.jaas.config", module + " required username=" + quote(settings.get("user"))
+                    + " password=" + quote(settings.get("password")) + ";");
+        }
+    }
+
+    private static String quote(String value) {
+        return '"' + value.replace("\\", "\\\\").replace("\"", "\\\"") + '"';
+    }
+
+    private static void put(Properties config, String key, String value) {
+        if (!value.isBlank()) {
+            config.put(key, value);
+        }
+    }
+
     @Override
     String read(Settings settings) throws Exception {
         Properties config = new Properties();
         config.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, settings.get("bootstrap-servers"));
         config.put(AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, "3000");
         config.put(AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, "5000");
+        secure(config, settings);
         StringBuilder out = new StringBuilder();
         try (Admin admin = Admin.create(config)) {
             out.append("브로커 ").append(admin.describeCluster().nodes().get(5, TimeUnit.SECONDS).size()).append("대\n");
