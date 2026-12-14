@@ -9,6 +9,46 @@
 설계는 [docs/pipeline-design.md](docs/pipeline-design.md), 대상 서비스와의 연결 규약은 [docs/service-api.md](docs/service-api.md)에 있습니다.
 이 레포는 대상 서비스의 테이블이나 Redis 키를 알지 않습니다.
 
+## 연결 도구
+
+`hub.services.<서비스>.connectors.<도구>`에 첫 번째 값을 채우면 켜집니다. 모두 읽기만 합니다.
+
+| 분류 | 도구 | 설정 | 읽는 것 | 확인한 곳 |
+|---|---|---|---|---|
+| 코드 | git | repo, ref | 코드, 변경, 호출·테이블 연결 | 실제 저장소 |
+| 로그 | logfile | path | 요청 흐름, 주변 에러 | 실제 로그 파일 |
+| | loki | url, query, user, password | 최근 15분 로그 | 컨테이너 |
+| JVM | threaddump | url, app-package | 멈춘 스레드 | 실제 앱 |
+| 지표 | prometheus | url, queries | 평소 대비 변화 | 녹화한 값 |
+| 앱 | actuator | url | health, info | 흉내 서버 |
+| DB | mariadb | url, user, password | 잠금, 트랜잭션, 데드락 | 실제 DB |
+| | postgres | url, user, password | 접속 수, 잠금, 긴 쿼리, 데드락 수 | 컨테이너 |
+| | mysql | url, user, password | 접속 수, 잠금, 긴 쿼리 | 컨테이너 |
+| 캐시 | redis | url | 메모리, 접속, 느린 명령 | 컨테이너 |
+| 메시지 큐 | kafka | bootstrap-servers | 소비자 그룹별 밀린 수 | 컨테이너 |
+| | rabbitmq | url, user, password | 큐별 쌓인 수, 소비자 | 컨테이너 |
+| 검색 | elasticsearch | url, user, password | 클러스터 상태, 노드 | 컨테이너 |
+| 서버 | server | disks | CPU, 메모리, 디스크 (hub가 도는 컴퓨터) | 리눅스 |
+| 네트워크 | healthcheck | targets | 접속, 응답 코드, 인증서 만료 | 로컬 (인증서는 미확인) |
+| 컨테이너 | docker | containers | 상태, 재시작, OOM, 에러 로그 | 실제 docker |
+| | kubernetes | namespace | 파드, 경고 이벤트 | **흉내 명령만** |
+| 클라우드 | cloudwatch | log-group, region | 알람, 에러 로그 (aws 명령) | **흉내 명령만** |
+| 배포·변경 | github | repo, token | 커밋, 배포 기록, 워크플로 | **흉내 서버만** |
+| 범용 | http | urls, headers | 적은 주소의 응답 | 흉내 서버 |
+| | command | commands | 적은 명령의 출력 | 로컬 명령 |
+
+`command`는 설정 파일에 적은 명령을 hub 계정 권한으로 실행합니다. 읽기 명령만 적고, 설정 파일을 고칠 수 있는 사람을 제한해야 합니다.
+
+```yaml
+connectors:
+  http:
+    urls: {결제상태: 'https://status.example.com/api/v2/status.json'}
+    headers: {Authorization: '${STATUS_TOKEN:}'}
+  command:
+    commands:
+      nginx: [tail, -n, '20', /var/log/nginx/error.log]
+```
+
 ## 현재 상태
 
 | 항목 | 상태 |

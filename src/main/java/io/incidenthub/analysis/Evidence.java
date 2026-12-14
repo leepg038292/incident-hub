@@ -25,7 +25,7 @@ public final class Evidence {
     public record Query(String tool, String arg, int line) implements Serializable {
     }
 
-    /** 근거로 인용한 곳. source는 code, diff, log, metric, db, thread, cache, container 중 하나다. */
+    /** 근거로 인용한 곳. source는 code, diff, log, 또는 연결 도구의 출처 이름이다. */
     public record Citation(String source, String path, int line, String quote) implements Serializable {
     }
 
@@ -90,14 +90,43 @@ public final class Evidence {
         return this;
     }
 
+    List<String> sources() {
+        List<String> all = new ArrayList<>(List.of("code", "diff", "log"));
+        all.addAll(sections.keySet());
+        return all;
+    }
+
     private String section(String source) {
         return sections.getOrDefault(source, "");
+    }
+
+    /** 연결 도구의 글 전체 길이. 도구가 늘어도 코드와 로그 흐름이 잘리지 않게 한다. */
+    private static final int SECTIONS_LIMIT = 10000;
+
+    /** 짧은 글은 그대로 두고, 남는 분량을 긴 글들이 똑같이 나눠 갖는다. */
+    static String fit(Map<String, String> sections, int limit) {
+        List<Map.Entry<String, String>> shortest = new ArrayList<>(sections.entrySet());
+        shortest.sort(java.util.Comparator.comparingInt(e -> e.getValue().length()));
+        Map<String, Integer> share = new java.util.HashMap<>();
+        int left = limit;
+        for (int i = 0; i < shortest.size(); i++) {
+            int size = Math.min(shortest.get(i).getValue().length(), left / (shortest.size() - i));
+            share.put(shortest.get(i).getKey(), size);
+            left -= size;
+        }
+        StringBuilder out = new StringBuilder();
+        sections.forEach((source, text) -> {
+            out.append("(출처: ").append(source).append(")\n");
+            int size = share.get(source);
+            out.append(text.length() > size ? text.substring(0, size) + "\n…(길어서 줄임)\n" : text);
+        });
+        return out.toString();
     }
 
     /** 모델이 고르기 전에 코드가 모아 주는 것: 스택트레이스에 나온 코드, 그 파일의 최근 변경, 관련 로그 */
     public String initial() {
         StringBuilder out = new StringBuilder();
-        sections.values().forEach(out::append);
+        out.append(fit(sections, SECTIONS_LIMIT));
         // 스택트레이스가 없는 장애는 덤프의 줄이 코드를 찾는 실마리다.
         String stacks = incidentLog + "\n" + section("thread");
         if (logFlow && logFile != null && Files.isReadable(logFile)) {
@@ -209,12 +238,12 @@ public final class Evidence {
                 int to = Math.min(lines.size(), citation.line() + 3);
                 yield from < to && squeeze(String.join(" ", lines.subList(from, to))).contains(quote);
             }
-            case "metric", "db", "thread", "cache", "container" -> squeeze(section(citation.source())).contains(quote);
-            case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
+                        case "diff" -> code != null && squeeze(code.history(citation.path()).replaceAll("(?m)^[+-]", " ")).contains(quote);
             case "log" -> squeeze(Masker.mask(incidentLog, 20000)).contains(quote)
                     || squeeze(flow).contains(quote)
                     || squeeze(logs(raw.strip())).contains(quote);
-            default -> false;
+            // 그 밖의 출처는 연결 도구가 만든 글에서 확인한다.
+            default -> squeeze(section(citation.source())).contains(quote);
         };
     }
 

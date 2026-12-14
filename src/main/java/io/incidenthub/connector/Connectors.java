@@ -46,7 +46,7 @@ public class Connectors {
         Map<State, List<String>> states = new LinkedHashMap<>();
         for (Connector c : connectors) {
             State state = state(service, c);
-            states.computeIfAbsent(state, s -> new ArrayList<>()).add(c.id());
+            states.computeIfAbsent(state, s -> new ArrayList<>()).add(c.category() + "/" + c.id());
             if (state == State.설정_부족) {
                 log.warn("연결 도구 설정이 빠져 있습니다. service={} connector={} 빠진 값={}", service, c.id(), missing(service, c));
             }
@@ -121,6 +121,11 @@ public class Connectors {
     private String failed(String service, Connector c, String why) {
         log.warn("연결 도구를 읽지 못했습니다. service={} connector={} {}", service, c.id(), why);
         return "[" + c.id() + "] 확인 불가 (" + why + ")\n";
+    }
+
+    /** 근거 글을 만드는 도구들의 출처 이름. AI가 인용할 수 있는 이름의 목록이 된다. */
+    public List<String> sources() {
+        return connectors.stream().map(Connector::source).filter(s -> s != null).distinct().toList();
     }
 
     public int maxLength(String source) {

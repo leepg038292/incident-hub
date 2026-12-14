@@ -82,6 +82,20 @@ hub:
             gcPause: {name: GC로 멈춘 시간 비율, expr: 'sum(rate(jvm_gc_pause_seconds_sum[1m]))', min-change: 0.05}
             threads: {name: 살아 있는 스레드 수, expr: 'sum(jvm_threads_live_threads)', min-change: 30, factor: 1}
             blocked: {name: '자바 잠금(synchronized)에 막힌 스레드 수', expr: 'sum(jvm_threads_states_threads{state="blocked"})', min-change: 2}
+        # 아래는 채운 것만 켜진다. 다른 서비스는 같은 모양을 복사해 쓴다.
+        postgres: {url: '${WAYTOEARTH_POSTGRES_URL:}', user: '${WAYTOEARTH_POSTGRES_USER:}', password: '${WAYTOEARTH_POSTGRES_PASSWORD:}'}
+        mysql: {url: '${WAYTOEARTH_MYSQL_URL:}', user: '${WAYTOEARTH_MYSQL_USER:}', password: '${WAYTOEARTH_MYSQL_PASSWORD:}'}
+        elasticsearch: {url: '${WAYTOEARTH_ELASTICSEARCH:}', user: '${WAYTOEARTH_ELASTICSEARCH_USER:}', password: '${WAYTOEARTH_ELASTICSEARCH_PASSWORD:}'}
+        rabbitmq: {url: '${WAYTOEARTH_RABBITMQ:}', user: '${WAYTOEARTH_RABBITMQ_USER:}', password: '${WAYTOEARTH_RABBITMQ_PASSWORD:}'}
+        kafka: {bootstrap-servers: '${WAYTOEARTH_KAFKA:}'}
+        loki: {url: '${WAYTOEARTH_LOKI:}', query: '${WAYTOEARTH_LOKI_QUERY:}', user: '${WAYTOEARTH_LOKI_USER:}', password: '${WAYTOEARTH_LOKI_PASSWORD:}'}
+        actuator: {url: '${WAYTOEARTH_ACTUATOR:}'}
+        server: {disks: '${WAYTOEARTH_DISKS:}'}
+        healthcheck: {targets: '${WAYTOEARTH_TARGETS:}'}
+        kubernetes: {namespace: '${WAYTOEARTH_K8S_NAMESPACE:}'}
+        cloudwatch: {log-group: '${WAYTOEARTH_AWS_LOG_GROUP:}', region: '${WAYTOEARTH_AWS_REGION:}'}
+        github: {repo: '${WAYTOEARTH_GITHUB_REPO:}', token: '${WAYTOEARTH_GITHUB_TOKEN:}'}
+        # 목록에 없는 도구는 http(주소 이름: 주소, headers)와 command(이름: [명령, 인자…])로 붙인다.
       types:
         LOST:
           conditions: [from, to]

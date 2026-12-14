@@ -17,6 +17,11 @@ class LogFileConnector implements Connector {
     }
 
     @Override
+    public String category() {
+        return "로그";
+    }
+
+    @Override
     public List<String> requiredSettings() {
         return List.of("path");
     }

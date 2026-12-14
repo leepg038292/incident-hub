@@ -22,6 +22,11 @@ class PrometheusConnector implements Connector {
     }
 
     @Override
+    public String category() {
+        return "지표";
+    }
+
+    @Override
     public List<String> requiredSettings() {
         return List.of("url");
     }

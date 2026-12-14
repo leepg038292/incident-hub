@@ -1,0 +1,54 @@
+package io.incidenthub.analysis;
+
+import io.incidenthub.connector.Settings;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import java.sql.SQLException;
+import java.util.List;
+
+@Component
+@Order(23)
+class PostgresConnector extends Probe {
+
+    @Override
+    public String id() {
+        return "postgres";
+    }
+
+    @Override
+    public List<String> requiredSettings() {
+        return List.of("url");
+    }
+
+    @Override
+    public String source() {
+        return "db";
+    }
+
+    @Override
+    public String category() {
+        return "DB";
+    }
+
+    @Override
+    String title() {
+        return "PostgreSQL 상태";
+    }
+
+    private static final List<Sql.Query> QUERIES = List.of(
+            new Sql.Query("접속 상태별 수", """
+                    select coalesce(state, 'background') state, count(*) from pg_stat_activity group by 1 order by 2 desc"""),
+            new Sql.Query("접속 한도", """
+                    select current_setting('max_connections')"""),
+            new Sql.Query("잠금을 기다리는 접속", """
+                    select a.pid, b.pid blocker, extract(epoch from now() - a.query_start)::int waited_seconds, a.query, b.state blocker_state, b.query blocker_query from pg_stat_activity a join lateral unnest(pg_blocking_pids(a.pid)) p(pid) on true join pg_stat_activity b on b.pid = p.pid limit 10"""),
+            new Sql.Query("5초 넘게 도는 쿼리", """
+                    select pid, extract(epoch from now() - query_start)::int seconds, state, query from pg_stat_activity where state <> 'idle' and pid <> pg_backend_pid() and query_start < now() - interval '5 seconds' order by query_start limit 5"""),
+            new Sql.Query("데드락 누적", """
+                    select datname, deadlocks from pg_stat_database where deadlocks > 0"""));
+
+    @Override
+    String read(Settings settings) throws SQLException {
+        return Sql.run(settings.get("url"), settings.get("user"), settings.get("password"), QUERIES);
+    }
+}

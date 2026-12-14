@@ -21,6 +21,11 @@ class MariaDbConnector implements Connector {
     }
 
     @Override
+    public String category() {
+        return "DB";
+    }
+
+    @Override
     public List<String> requiredSettings() {
         // 계정은 주소에 적을 수도 있고, 저장해 둔 결과(file:)를 읽을 때는 없다.
         return List.of("url");

@@ -7,14 +7,9 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
@@ -43,6 +38,11 @@ class DockerConnector implements Connector {
     @Override
     public String id() {
         return "docker";
+    }
+
+    @Override
+    public String category() {
+        return "컨테이너";
     }
 
     @Override
@@ -105,24 +105,6 @@ class DockerConnector implements Connector {
     }
 
     private static List<String> run(String... command) throws IOException, InterruptedException {
-        // 출력이 길어도 멈추지 않도록 파일로 받는다. 컨테이너 로그는 표준 에러로도 나온다.
-        Path output = Files.createTempFile("docker", ".out");
-        try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(output.toFile()).start();
-            try {
-                if (!process.waitFor(5, TimeUnit.SECONDS)) {
-                    throw new IOException("시간 초과");
-                }
-            } finally {
-                process.destroyForcibly();
-            }
-            List<String> lines = new ArrayList<>(new String(Files.readAllBytes(output), StandardCharsets.UTF_8).lines().toList());
-            if (process.exitValue() != 0) {
-                throw new IOException(lines.isEmpty() ? "종료코드 " + process.exitValue() : lines.getFirst());
-            }
-            return lines;
-        } finally {
-            Files.deleteIfExists(output);
-        }
+        return Commands.run(Duration.ofSeconds(5), List.of(command));
     }
 }

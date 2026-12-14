@@ -56,9 +56,15 @@ public final class HypothesisLoop {
             "reason":{"type":"string"},\
             "citations":{"type":"array","maxItems":3,"items":{"type":"object","additionalProperties":false,\
             "required":["source","path","line","quote"],"properties":{\
-            "source":{"type":"string","enum":["code","diff","log","metric","db","thread","cache","container"]},"path":{"type":"string"},\
+            "source":{"type":"string","enum":[%s]},"path":{"type":"string"},\
             "line":{"type":"integer"},"quote":{"type":"string"}}}},\
-            "next_queries":{"type":"array","maxItems":3,"items":%s}}}""".formatted(QUERY_ITEM);
+            "next_queries":{"type":"array","maxItems":3,"items":%s}}}""";
+
+    /** 인용할 수 있는 출처는 이번 근거에 실제로 있는 것만이다. */
+    private static String judgeSchema(Evidence evidence) {
+        String sources = evidence.sources().stream().map(s -> '"' + s + '"').collect(java.util.stream.Collectors.joining(","));
+        return JUDGE_SCHEMA.formatted(sources, QUERY_ITEM);
+    }
 
     public enum Grade { 확정, 추정, 반박, 미확정 }
 
@@ -86,7 +92,7 @@ public final class HypothesisLoop {
                 // 반박도 이유와 근거를 보여야 잘못 지운 것을 사람이 잡을 수 있다.
                 out.append("  ").append(cut(f.reason(), 200)).append('\n');
                 for (Citation c : f.citations()) {
-                    out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.source().equals("metric") ? "지표" : c.source().equals("db") ? "DB 상태" : c.source().equals("thread") ? "스레드 덤프" : c.source().equals("cache") ? "Redis 상태" : c.source().equals("container") ? "컨테이너 상태" : c.path()
+                    out.append("  근거: ").append(c.source().equals("log") ? "로그" : c.source().equals("metric") ? "지표" : c.source().equals("db") ? "DB 상태" : c.source().equals("thread") ? "스레드 덤프" : c.source().equals("cache") ? "Redis 상태" : c.source().equals("container") ? "컨테이너 상태" : c.path().isBlank() ? c.source() : c.path()
                                     + (c.line() > 0 ? ":" + c.line() : " 변경 내역"))
                             .append(" `").append(cut(c.quote().strip(), 100)).append("`\n");
                 }
@@ -138,7 +144,7 @@ public final class HypothesisLoop {
                     .addNode("gather", node_async(state -> Map.of("hypotheses", gather(state.hypotheses(), evidence))))
                     .addNode("judge", node_async(state -> {
                         var futures = state.hypotheses().stream().map(h -> CompletableFuture.supplyAsync(
-                                () -> judge(h, context, calls, input, output), pool)).toList();
+                                () -> judge(h, context, evidence, calls, input, output), pool)).toList();
                         return Map.of("hypotheses", new ArrayList<>(futures.stream().map(CompletableFuture::join).toList()),
                                 "round", state.round() + 1);
                     }))
@@ -228,12 +234,12 @@ public final class HypothesisLoop {
         return out;
     }
 
-    private Hypothesis judge(Hypothesis h, String context, AtomicInteger calls, AtomicLong input, AtomicLong output) {
+    private Hypothesis judge(Hypothesis h, String context, Evidence evidence, AtomicInteger calls, AtomicLong input, AtomicLong output) {
         if (!h.open() || calls.get() >= maxCalls) {
             return h;
         }
         JsonNode body = ask("judge", context + "\n\n[가설]\n" + h.claim() + "\n[반박 조건]\n" + h.refuteIf()
-                + "\n\n[이 가설을 위해 조회한 것]\n" + h.evidence(), JUDGE_SCHEMA, calls, input, output);
+                + "\n\n[이 가설을 위해 조회한 것]\n" + h.evidence(), judgeSchema(evidence), calls, input, output);
         ArrayList<Citation> citations = new ArrayList<>();
         body.path("citations").forEach(c -> citations.add(new Citation(c.path("source").asString(""),
                 c.path("path").asString(""), c.path("line").asInt(0), c.path("quote").asString(""))));

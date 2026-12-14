@@ -21,6 +21,11 @@ public interface Connector {
         return null;
     }
 
+    /** 목록을 보여줄 때 묶는 이름 */
+    default String category() {
+        return "기타";
+    }
+
     /** onAlert, onAnalysis를 이 시간까지만 기다린다. */
     default Duration timeout() {
         return Duration.ofSeconds(10);

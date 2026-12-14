@@ -29,7 +29,8 @@ hub는 시작할 때 서비스별로 켜진 도구와 꺼진 도구를 한 번 �
 켜진 도구는 동시에 돌고, 시간을 넘기거나 실패하면 "확인 불가"가 되며 나머지는 남는다.
 git과 로그 파일은 글을 미리 만들지 않으므로 설정만 이 틀을 쓰고, 읽기는 전처럼 분석 코드가 한다.
 
-남은 것: 새 출처 이름(db, thread, metric 외)을 더하면 AI 판정 양식의 목록도 고쳐야 한다.
+AI가 인용할 수 있는 출처 목록은 켜진 도구의 `source`에서 만든다. 도구를 더해도 판정 양식을 고치지 않는다. 도구 글은 합쳐 10,000자까지만 넣고, 긴 글부터 줄인다.
+남은 것:
 AI가 요청하는 도구(`tools`)와 승인 항목은 아직 틀에 없다.
 
 ## 설정 예시
@@ -58,7 +59,8 @@ hub:
 | git, logfile, prometheus, threaddump, mariadb | 이 틀로 옮김 |
 | sentry | 서비스별 도구가 아니라 알림을 받는 쪽이라 `hub.sentry`에 그대로 둠 |
 | redis, docker | 구현 |
-| 서비스용 라이브러리(actuator), cloudwatch, mysql, loki | 새로 만든다 |
+| postgres, mysql, elasticsearch, rabbitmq, kafka, loki, actuator, server, healthcheck, kubernetes, cloudwatch, github, http, command | 구현 (확인 범위는 README) |
+| 서비스용 라이브러리 | 새로 만든다 |
 | HolmesGPT | 비교해 보고 결정. API 키 필요 |
 
 AI도 설정으로 고른다. 기본은 지금처럼 Claude 로그인, API 키를 채우면 API 사용(새로 만들어야 함).

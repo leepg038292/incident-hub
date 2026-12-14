@@ -17,6 +17,11 @@ class GitConnector implements Connector {
     }
 
     @Override
+    public String category() {
+        return "코드";
+    }
+
+    @Override
     public List<String> requiredSettings() {
         return List.of("repo");
     }

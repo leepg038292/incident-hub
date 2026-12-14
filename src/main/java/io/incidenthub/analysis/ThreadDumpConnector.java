@@ -17,6 +17,11 @@ class ThreadDumpConnector implements Connector {
     }
 
     @Override
+    public String category() {
+        return "JVM";
+    }
+
+    @Override
     public List<String> requiredSettings() {
         return List.of("url", "app-package");
     }

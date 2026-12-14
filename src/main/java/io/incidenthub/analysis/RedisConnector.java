@@ -35,6 +35,11 @@ class RedisConnector implements Connector {
     }
 
     @Override
+    public String category() {
+        return "캐시";
+    }
+
+    @Override
     public List<String> requiredSettings() {
         return List.of("url");
     }

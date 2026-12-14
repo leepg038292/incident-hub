@@ -1,0 +1,50 @@
+package io.incidenthub.analysis;
+
+import io.incidenthub.connector.Settings;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import java.sql.SQLException;
+import java.util.List;
+
+@Component
+@Order(24)
+class MySqlConnector extends Probe {
+
+    @Override
+    public String id() {
+        return "mysql";
+    }
+
+    @Override
+    public List<String> requiredSettings() {
+        return List.of("url");
+    }
+
+    @Override
+    public String source() {
+        return "db";
+    }
+
+    @Override
+    public String category() {
+        return "DB";
+    }
+
+    @Override
+    String title() {
+        return "MySQL 상태";
+    }
+
+    private static final List<Sql.Query> QUERIES = List.of(
+            new Sql.Query("접속 수와 한도", """
+                    select (select count(*) from information_schema.processlist) connections, @@max_connections max_connections"""),
+            new Sql.Query("잠금을 기다리는 트랜잭션", """
+                    select r.trx_mysql_thread_id waiting, b.trx_mysql_thread_id blocker, timestampdiff(second, r.trx_wait_started, now()) waited_seconds, r.trx_query waiting_query, b.trx_query blocker_query from performance_schema.data_lock_waits w join information_schema.innodb_trx r on r.trx_id = w.requesting_engine_transaction_id join information_schema.innodb_trx b on b.trx_id = w.blocking_engine_transaction_id limit 10"""),
+            new Sql.Query("5초 넘게 도는 쿼리", """
+                    select id, time seconds, state, info query from information_schema.processlist where command = 'Query' and time >= 5 order by time desc limit 5"""));
+
+    @Override
+    String read(Settings settings) throws SQLException {
+        return Sql.run(settings.get("url"), settings.get("user"), settings.get("password"), QUERIES);
+    }
+}

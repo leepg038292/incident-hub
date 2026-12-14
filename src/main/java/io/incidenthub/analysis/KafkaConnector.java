@@ -1,0 +1,76 @@
+package io.incidenthub.analysis;
+
+import io.incidenthub.connector.Settings;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.admin.AdminClientConfig;
+import org.apache.kafka.clients.admin.OffsetSpec;
+import org.apache.kafka.common.TopicPartition;
+import java.time.Duration;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Properties;
+import java.util.concurrent.TimeUnit;
+import java.util.List;
+
+@Component
+@Order(27)
+class KafkaConnector extends Probe {
+
+    @Override
+    public String id() {
+        return "kafka";
+    }
+
+    @Override
+    public List<String> requiredSettings() {
+        return List.of("bootstrap-servers");
+    }
+
+    @Override
+    public String source() {
+        return "queue";
+    }
+
+    @Override
+    public String category() {
+        return "메시지 큐";
+    }
+
+    @Override
+    String title() {
+        return "Kafka 상태";
+    }
+
+    @Override
+    public Duration timeout() {
+        return Duration.ofSeconds(20);
+    }
+
+    @Override
+    String read(Settings settings) throws Exception {
+        Properties config = new Properties();
+        config.put(AdminClientConfig.BOOTSTRAP_SERVERS_CONFIG, settings.get("bootstrap-servers"));
+        config.put(AdminClientConfig.REQUEST_TIMEOUT_MS_CONFIG, "3000");
+        config.put(AdminClientConfig.DEFAULT_API_TIMEOUT_MS_CONFIG, "5000");
+        StringBuilder out = new StringBuilder();
+        try (Admin admin = Admin.create(config)) {
+            out.append("브로커 ").append(admin.describeCluster().nodes().get(5, TimeUnit.SECONDS).size()).append("대\n");
+            var groups = admin.listConsumerGroups().all().get(5, TimeUnit.SECONDS);
+            for (var group : groups.stream().limit(10).toList()) {
+                var committed = admin.listConsumerGroupOffsets(group.groupId()).partitionsToOffsetAndMetadata().get(5, TimeUnit.SECONDS);
+                Map<TopicPartition, OffsetSpec> latest = new HashMap<>();
+                committed.keySet().forEach(partition -> latest.put(partition, OffsetSpec.latest()));
+                var ends = admin.listOffsets(latest).all().get(5, TimeUnit.SECONDS);
+                long lag = committed.entrySet().stream().filter(e -> e.getValue() != null)
+                        .mapToLong(e -> ends.get(e.getKey()).offset() - e.getValue().offset()).sum();
+                out.append("소비자 그룹 ").append(group.groupId()).append(": 밀린 메시지 ").append(lag).append('\n');
+            }
+            if (groups.isEmpty()) {
+                out.append("소비자 그룹 없음\n");
+            }
+        }
+        return out.toString();
+    }
+}

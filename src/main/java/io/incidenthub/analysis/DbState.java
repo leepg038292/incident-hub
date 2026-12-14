@@ -200,6 +200,8 @@ public final class DbState {
             return "(없음)";
         }
         String masked = query.replaceAll("'(?:[^'\\\\]|\\\\.|'')*'|\"(?:[^\"\\\\]|\\\\.)*\"", "?")
+                // 주석에는 사용자 번호나 토큰이 들어올 수 있다.
+                .replaceAll("(?s)/\\*.*?(\\*/|$)|(--|#) [^\\n]*", " ")
                 .replaceAll("\\b\\d+(\\.\\d+)?\\b", "?")
                 .replaceAll("\\s+", " ").strip();
         return masked.length() > 160 ? masked.substring(0, 160) + "…" : masked;
