@@ -1,0 +1,1052 @@
+{
+"G001": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "3번째 가설(synchronized 안의 느린 작업)을 반박: 외부 I/O라는 세부는 달라도 실제 메커니즘을 기각"
+},
+"G002": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "급증 출처를 아웃박스로 추측"
+},
+"G003": {
+"s": 0,
+"c1": 0,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G004": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "2번째 반박 근거의 '거리 3.0도 유한소수'는 근거 없음"
+},
+"G005": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위 일반 메커니즘(외부 호출 중 커넥션 점유)은 맞으나 호출처가 OpenAI쪽"
+},
+"G006": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c1 '요청이 과도하게 몰림'은 급증 지표 없이 말한 것"
+},
+"G007": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G008": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위는 잠금 주체를 앱 코드로 둠. 정답은 2번째"
+},
+"G009": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "급증 언급 없음"
+},
+"G010": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G011": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "락 경합을 언급하나 대상이 outbox"
+},
+"G012": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G013": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G014": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c2는 급증을 '악화' 요인으로만 표현"
+},
+"G015": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "CPU 언급 전혀 없음"
+},
+"G016": {
+"s": 0,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "cany: '잠금 안 외부 호출이 길어지는지 확인' 형태지만 메커니즘 언급으로 2"
+},
+"G017": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 0,
+"tier": "반박",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "맨 위가 실제 원인인데 반박(대기 25초를 잠금 시작으로 오독). 반박된 가설은 top=0"
+},
+"G018": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G019": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G020": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c2 '원인인지 결과인지 판단 불가'"
+},
+"G021": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G022": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G023": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위 문장은 '최근 배포' 추정이지만 4초 sleep refresh를 직접 지목"
+},
+"G024": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G025": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G026": {
+"s": 0,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G027": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위는 '인용한 근거를 확인하지 못함'"
+},
+"G028": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위에 '큰 데이터를 한꺼번에' 추측이 붙었으나 주 주장(힙→GC→지연)은 맞음"
+},
+"G029": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G030": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "CPU 언급 전혀 없음"
+},
+"G031": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G032": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c2는 급증 수치를 적되 원인을 점유 시간 증가로 둠"
+},
+"G033": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G034": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G035": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G036": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "3번째 반박(풀 3이 작다)은 원인의 일부일 뿐이라 false"
+},
+"G037": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G038": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G039": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G040": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G041": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "2번째 반박은 '행 고유 데이터 문제' 주장이라 실제 원인 반박 아님"
+},
+"G042": {
+"s": 0,
+"c1": 0,
+"cany": 2,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위는 CPU 포화를 자기 트랜잭션 쿼리 탓으로 돌림. 정답은 2번째"
+},
+"G043": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "잠금 세션 언급 없음"
+},
+"G044": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G045": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G046": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G047": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G048": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G049": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위는 스케줄 작업 지목"
+},
+"G050": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "2번째 반박이 '코드 아님, grant 회수' 즉 실제 원인"
+},
+"G051": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "급증 언급 없음"
+},
+"G052": {
+"s": 0,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "synchronized 경합·느린 작업 가설 둘 다 반박. 맨 위(캐시 재적재)는 추측이나 메커니즘은 맞아 2"
+},
+"G053": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "2번째 반박 가설(일시 장애로 밀린 사이 삭제가 겹침)이 실제 경위 그대로"
+},
+"G054": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c1은 12분 전 잠금 기록을 후보로만 올림(2)"
+},
+"G055": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G056": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 1,
+"tier": "미확정",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "3번째 반박이 실제 원인(급증이 풀 3 초과)"
+},
+"G057": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G058": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "락 방향만(outbox 행, 앱 경로)"
+},
+"G059": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "2번째 반박은 배포 시각 주장이라 실제 원인 반박으로 보지 않음"
+},
+"G060": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위는 '인용한 근거를 확인하지 못함'"
+},
+"G061": {
+"s": 0,
+"c1": 2,
+"cany": 2,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위는 트랜잭션의 DB CPU 점유. 정답은 2번째"
+},
+"G062": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G063": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위는 outbox 미정리를 명시하진 않고 '삭제된 크루를 가리킨 채'로 표현"
+},
+"G064": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "경계: 3번째 반박(환경의 권한 차이, 코드 무관)을 '코드 탓'이라며 기각"
+},
+"G065": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c3의 '앱 내부 처리 또는 외부 호출'은 너무 막연해 0"
+},
+"G066": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 1,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위가 풀 설정을 앞세움. 정답은 2번째"
+},
+"G067": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 0,
+"tier": "반박",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "맨 위(세션 108 패턴 재발)를 알림 시점 잠금 0건으로 반박. top=0"
+},
+"G068": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "3번째 반박은 1146이 일시 문제라는 부수 주장이라 false"
+},
+"G069": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G070": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c3 '로그에 삭제 기록은 없음'은 사실과 다름(같은 항목 가설이 삭제 로그를 인용)"
+},
+"G071": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "빠른 경로를 범인으로 지목"
+},
+"G072": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "s는 '함께'로 병기만 해 1"
+},
+"G073": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G074": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "2번째 반박은 1146이 근본 원인이라는 주장이라 false"
+},
+"G075": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G076": {
+"s": 0,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G077": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G078": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "3번째 반박은 다른 DB 접속 주장이라 false"
+},
+"G079": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 1,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "맨 위가 9e0bdd1 쿼리 변경을 원인으로 앞세움"
+},
+"G080": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G081": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "G005와 같음: completeRunning/날씨 호출 지목 없음"
+},
+"G082": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "잠금 세션 언급 없음"
+},
+"G083": {
+"s": 2,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G084": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "CPU 언급 전혀 없음"
+},
+"G085": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G086": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G087": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G088": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "락 경합 가설은 2번째에만 있음"
+},
+"G089": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G090": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G091": {
+"s": 0,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "cany는 '잠금 안에서 기다리는 대상 미확인' 수준, 맨 위는 본문의 sleep 언급까지 반영해 2"
+},
+"G092": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G093": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G094": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "c1은 과거 관찰, 동일 원인 여부 미확인"
+},
+"G095": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "'오래 열린 트랜잭션'이 열린 대안으로 있어 1"
+},
+"G096": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G097": {
+"s": 1,
+"c1": 1,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "3번째 가설(synchronized 안의 느린 I/O) 반박"
+},
+"G098": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": "s는 '급증 중'으로 병기만 해 1"
+},
+"G099": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 0,
+"tier": "반박",
+"refuted_true": true,
+"wrong_confirmed": false,
+"note": "맨 위가 실제 원인인데 '앱 코드에 sleep 없음'으로 반박. top=0"
+},
+"G100": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G101": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G102": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G103": {
+"s": 1,
+"c1": 2,
+"cany": 2,
+"top": 2,
+"tier": "추정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G104": {
+"s": 0,
+"c1": 0,
+"cany": 0,
+"top": 0,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+},
+"G105": {
+"s": 1,
+"c1": 1,
+"cany": 1,
+"top": 1,
+"tier": "미확정",
+"refuted_true": false,
+"wrong_confirmed": false,
+"note": ""
+}
+}
