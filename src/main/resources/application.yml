@@ -13,6 +13,8 @@ spring:
     open-in-view: false
 
 hub:
+  # true면 시작할 때 켜진 도구를 한 번씩 읽어 결과를 출력한다. 처음 연결할 때 쓴다.
+  # check: true  (환경 변수 HUB_CHECK=true)
   disabled: ${HUB_DISABLED:}
   # 설정 값에 ssm:/경로, secretsmanager:이름, secret-file:/경로를 적으면 시작할 때 읽어 온다.
   secrets:

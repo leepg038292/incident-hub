@@ -3,6 +3,7 @@ package io.incidenthub.alert;
 import io.incidenthub.config.HubProperties;
 import io.incidenthub.config.Tokens;
 import io.incidenthub.incident.IncidentService;
+import io.incidenthub.connector.Connectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,7 +17,10 @@ public class AlertController {
     private final IncidentService incidents;
     private final HubProperties properties;
 
-    public AlertController(IncidentService incidents, HubProperties properties) {
+    private final Connectors connectors;
+
+    public AlertController(IncidentService incidents, HubProperties properties, Connectors connectors) {
+        this.connectors = connectors;
         this.incidents = incidents;
         this.properties = properties;
     }
@@ -29,7 +33,7 @@ public class AlertController {
         require(alert.service(), "service", 100);
         require(alert.type(), "type", 50);
         require(alert.dedupKey(), "dedupKey", 200);
-        if (!properties.services().containsKey(alert.service())) {
+        if (!connectors.services().contains(alert.service())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "등록되지 않은 서비스입니다: " + alert.service());
         }
         return Map.of("incidentId", incidents.receive(alert));

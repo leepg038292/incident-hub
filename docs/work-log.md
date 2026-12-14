@@ -541,3 +541,17 @@
 **바꾼 것**: 실행 폴더의 `hub.yml`을 읽는다. `hub.example.yml`에 모든 도구의 예시를 주석으로 둔다. Prometheus 조회 식은 안 적으면 Spring Boot 기본 식을 쓴다.
 
 **찾은 버그**: 범용 `http`, `command` 도구는 설정을 묶음(map)으로 적는데, 켜짐 판단이 글자 값만 봐서 **항상 꺼져 있었다.** 도구를 직접 호출해 확인했기 때문에 놓쳤다. 예시의 주석을 모두 풀어 실제 앱을 띄우다 발견해 고치고 테스트를 추가했다.
+
+## 2026-12-14 연결 설정 가이드와 점검 모드
+
+**바꾼 것**
+- `docs/setup-guide.md`: 새 프로젝트가 해야 하는 설정(도구별 계정·권한·노출)을 정리
+- `HUB_CHECK=true`: 시작할 때 켜진 도구를 한 번씩 읽어 결과 출력. 시작 로그의 "켜짐"은 접속 확인이 아니어서 추가
+- 버그 수정: `base-url` 없이 `connectors`만 적은 서비스가 인식되지 않고 `POST /alerts`도 거절되던 문제
+
+**왜 놓쳤나**: 예시와 테스트의 서비스가 모두 `base-url`을 갖고 있었음. 읽기 전용 계정으로 새 서비스를 만들어 점검하다가 발견
+
+**결과**
+- PostgreSQL, MySQL, MariaDB, MongoDB, Redis, RabbitMQ, Kafka(ACL), Elasticsearch를 최소 권한 계정으로 접속 확인(TLS 없음)
+- MySQL은 주소에 DB 이름을 넣으면 최소 권한 계정이 거절됨. TLS를 끄면 `allowPublicKeyRetrieval=true` 필요
+- 남은 것: TLS, 관리형 서비스, Kubernetes RBAC·IAM·SaaS 토큰 권한은 확인하지 않음

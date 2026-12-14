@@ -40,8 +40,15 @@ public class Connectors {
         this.connectors = connectors;
         this.binder = Binder.get(environment);
         this.properties = properties;
-        properties.services().keySet().forEach(this::report);
-        properties.services().keySet().forEach(this::reportLeftOut);
+        services().forEach(this::report);
+        services().forEach(this::reportLeftOut);
+    }
+
+    /** 설정에 적힌 서비스 이름. 대상 API 없이 connectors만 적은 서비스도 센다. */
+    public List<String> services() {
+        var names = new java.util.LinkedHashSet<>(properties.services().keySet());
+        names.addAll(binder.bind("hub.services", Bindable.mapOf(String.class, Object.class)).orElse(Map.of()).keySet());
+        return List.copyOf(names);
     }
 
     /** 빌드에서 뺄 수 있는 도구와 그 주소 설정 */
@@ -159,7 +166,7 @@ public class Connectors {
     }
 
     public void tick() {
-        properties.services().keySet().forEach(service -> connectors.stream()
+        services().forEach(service -> connectors.stream()
                 .filter(c -> state(service, c) == State.켜짐)
                 .forEach(c -> {
                     try {

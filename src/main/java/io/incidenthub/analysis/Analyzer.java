@@ -89,7 +89,7 @@ public class Analyzer {
         String repo = git.map(g -> g.get("repo")).orElse(null);
         String ref = git.map(g -> g.get("ref")).filter(r -> !r.isBlank()).orElse("HEAD");
         String logFile = connectors.active(service, "logfile").map(l -> l.get("path")).orElse(null);
-        boolean known = properties.services().containsKey(service);
+        boolean known = connectors.services().contains(service);
         return Evidence.of(repo, ref, incident.getRelease(), logFile, log(incident), incident.getTraceId(),
                         known && (properties.ai() == null || properties.ai().logFlow()),
                         known && (properties.ai() == null || properties.ai().codeGraph()))

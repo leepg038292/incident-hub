@@ -110,6 +110,8 @@ connectors:
 | 컨테이너 상태, 사용량, 에러 로그 | 구현. 이 컴퓨터의 docker에서 확인 |
 | Sentry 스택트레이스 조회 | 구현, 실제 계정에서는 아직 확인 전 |
 
+새 프로젝트를 붙일 때 해야 하는 일은 [docs/setup-guide.md](docs/setup-guide.md)에 있습니다.
+
 ## 실행
 
 Java 21이 필요합니다.

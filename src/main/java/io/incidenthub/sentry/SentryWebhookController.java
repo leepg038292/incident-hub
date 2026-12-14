@@ -7,6 +7,7 @@ import io.incidenthub.incident.IncidentService;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import io.incidenthub.connector.Connectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
@@ -34,7 +35,10 @@ public class SentryWebhookController {
     private final HubProperties properties;
     private final JsonMapper jsonMapper;
 
-    public SentryWebhookController(IncidentService incidents, HubProperties properties, JsonMapper jsonMapper) {
+    private final Connectors connectors;
+
+    public SentryWebhookController(IncidentService incidents, HubProperties properties, JsonMapper jsonMapper, Connectors connectors) {
+        this.connectors = connectors;
         this.incidents = incidents;
         this.properties = properties;
         this.jsonMapper = jsonMapper;
@@ -85,7 +89,7 @@ public class SentryWebhookController {
         return properties.sentry().routes().stream()
                 .filter(r -> project.equals(r.project()))
                 .filter(r -> r.contains() == null || r.contains().isBlank() || haystack.contains(r.contains()))
-                .filter(r -> properties.services().containsKey(r.service()))
+                .filter(r -> connectors.services().contains(r.service()))
                 .findFirst().orElse(null);
     }
 
