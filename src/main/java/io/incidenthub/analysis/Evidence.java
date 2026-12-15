@@ -85,6 +85,56 @@ public final class Evidence {
     /** 연결 도구가 만든 글(출처 이름 → 글). 넣은 순서대로 보여주고, 여기서 옮긴 인용도 실재하는 근거다. */
     private final Map<String, String> sections = new LinkedHashMap<>();
 
+    /** 연결 도구를 지금 다시 읽는 함수(출처 이름 → 새 글). 읽기만 하는 조회라 장애 상태는 건드리지 않는다. */
+    private java.util.function.Function<String, String> recheck;
+    /** 다시 읽은 글. 여기서 옮긴 인용은 "지금도 보이는 것"이라 확정의 조건이 된다. */
+    private final Map<String, String> rechecked = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.atomic.AtomicInteger rechecks = new java.util.concurrent.atomic.AtomicInteger();
+    private static final int MAX_RECHECKS = 4;
+
+    Evidence recheckWith(java.util.function.Function<String, String> recheck) {
+        this.recheck = recheck;
+        return this;
+    }
+
+    /** 이 인용이 다시 읽은 글에서 확인되는가. */
+    boolean confirmedNow(Citation citation) {
+        String quote = squeeze(citation.quote().strip().replaceFirst("^(\\d+[:>]|[+-])\\s", ""));
+        return quote.length() >= 8 && squeeze(rechecked.getOrDefault(citation.source(), "")).contains(quote);
+    }
+
+    /** 코드나 변경 내역이 아니라 실제로 관찰한 글인가. 트레이스 ID 없는 로그는 다른 요청의 것일 수 있어 뺀다. */
+    boolean observed(Citation citation) {
+        return switch (citation.source()) {
+            case "code", "diff" -> false;
+            case "log" -> traceId != null;
+            default -> true;
+        };
+    }
+
+    boolean hasRepository() {
+        return code != null;
+    }
+
+    private String recheckSource(String source) {
+        String name = source.strip();
+        if (recheck == null) {
+            return "(다시 읽을 수 없음)";
+        }
+        if (!sections.containsKey(name)) {
+            return "(다시 읽을 수 있는 출처: " + String.join(", ", sections.keySet()) + ")";
+        }
+        if (rechecks.incrementAndGet() > MAX_RECHECKS) {
+            return "(다시 읽는 횟수 한도 " + MAX_RECHECKS + "번)";
+        }
+        String fresh = recheck.apply(name);
+        if (fresh == null || fresh.isBlank()) {
+            return "(지금은 읽지 못함)";
+        }
+        rechecked.put(name, fresh);
+        return "(지금 " + java.time.LocalTime.now().withNano(0) + "에 다시 읽음)\n" + fresh;
+    }
+
     Evidence with(Map<String, String> found) {
         found.forEach((source, text) -> sections.merge(source, text, String::concat));
         return this;
@@ -182,11 +232,12 @@ public final class Evidence {
             case "read" -> code == null ? "(저장소 없음)" : code.read(query.arg(), query.line(), 25);
             case "history" -> code == null ? "(저장소 없음)" : code.history(query.arg());
             case "logs" -> logs(query.arg());
+            case "recheck" -> recheckSource(query.arg());
             case "calls" -> connected(code == null ? "(저장소 없음)" : code.graph().calls(query.arg().strip()));
             case "table" -> connected(code == null ? "(저장소 없음)" : code.graph().table(query.arg().strip()));
             default -> "(모르는 도구)";
         };
-        return Masker.mask(result, 3000);
+        return Masker.mask(result, query.tool().equals("recheck") ? 6000 : 3000);
     }
 
     private String connected(String result) {
@@ -243,7 +294,8 @@ public final class Evidence {
                     || squeeze(flow).contains(quote)
                     || squeeze(logs(raw.strip())).contains(quote);
             // 그 밖의 출처는 연결 도구가 만든 글에서 확인한다.
-            default -> squeeze(section(citation.source())).contains(quote);
+            default -> squeeze(section(citation.source())).contains(quote)
+                    || squeeze(rechecked.getOrDefault(citation.source(), "")).contains(quote);
         };
     }
 

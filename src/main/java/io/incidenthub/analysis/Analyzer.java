@@ -94,7 +94,8 @@ public class Analyzer {
                         known && (properties.ai() == null || properties.ai().logFlow()),
                         known && (properties.ai() == null || properties.ai().codeGraph()))
                 .with(snapshots(incident))
-                .with(connectors.onAnalysis(service, incident.getFirstSeen()));
+                .with(connectors.onAnalysis(service, incident.getFirstSeen()))
+                .recheckWith(source -> connectors.onAnalysis(service, incident.getFirstSeen()).get(source));
     }
 
     /** 알림 직후에 저장해 둔 것. 저장할 때의 순서를 지킨다. */

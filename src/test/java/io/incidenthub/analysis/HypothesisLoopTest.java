@@ -92,6 +92,44 @@ class HypothesisLoopTest {
         assertThat(result.calls()).isEqualTo(4);
     }
 
+    @Test
+    void 확정은_지금_다시_읽어_확인한_인용이_있을_때만_붙인다() {
+        String lock = "트랜잭션 1이 crews PRIMARY 잠금을 기다림";
+        var plan = """
+                {"incident_type":"DB잠금_데드락","hypotheses":[
+                 {"claim":"반대 순서 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"db"}]},
+                 {"claim":"권한 문제","refute_if":"-","queries":[{"tool":"logs","arg":"denied"}]}]}""";
+        for (boolean fresh : new boolean[]{true, false}) {
+            Evidence evidence = Evidence.of(repo.toString(), "HEAD", null, null,
+                            "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null, true, true)
+                    .with(java.util.Map.of("db", lock + "\n"))
+                    .recheckWith(source -> fresh ? lock + "\n" : "");
+            Model model = (system, input, schema) -> {
+                String body;
+                if (!input.contains("[가설]")) {
+                    body = plan;
+                } else if (input.contains("[가설]\n반대")) {
+                    body = """
+                            {"verdict":"SUPPORTED","reason":"순환","next_queries":[],"citations":[
+                             {"source":"db","path":"","line":0,"quote":"%s"},
+                             {"source":"code","path":"src/main/java/a/Stat.java","line":3,"quote":"return sum.divide(distance);"}]}""".formatted(lock);
+                } else {
+                    body = """
+                            {"verdict":"REFUTED","reason":"권한 오류 없음","next_queries":[],"citations":%s}""".formatted(refutation);
+                }
+                return new Model.Reply(json.readTree(body), 1, 1);
+            };
+
+            var result = new HypothesisLoop(model, 12).analyze("Deadlock found", evidence);
+
+            assertThat(result.type()).isEqualTo("DB잠금_데드락");
+            assertThat(result.findings().getFirst().grade()).isEqualTo(fresh ? Grade.확정 : Grade.추정);
+            if (!fresh) {
+                assertThat(result.text()).contains("지금 다시 읽어 확인하지 못해 추정으로 둠");
+            }
+        }
+    }
+
     private Evidence evidence() {
         return Evidence.of(repo.toString(), "HEAD", null, null, "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null, true, true);
     }

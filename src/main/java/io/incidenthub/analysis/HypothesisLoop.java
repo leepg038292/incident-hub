@@ -24,6 +24,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.bsc.langgraph4j.StateGraph.END;
 import static org.bsc.langgraph4j.StateGraph.START;
@@ -40,16 +41,22 @@ public final class HypothesisLoop {
 
     private static final int MAX_ROUNDS = 3;
 
+    /** 장애 유형. 먼저 유형을 고르고, 그 유형에서 전문가가 보는 근거로 가설을 세운다. */
+    static final List<String> TYPE_LIST = List.of("DB잠금_데드락", "커넥션풀_스레드", "느린쿼리_N+1", "메모리_GC",
+            "서버_CPU_디스크", "코드_예외", "캐시_데이터불일치", "외부호출_타임아웃", "배포_설정변경", "기타");
+    private static final String TYPES = TYPE_LIST.stream().map(t -> '"' + t + '"').collect(java.util.stream.Collectors.joining(","));
+
     private static final String QUERY_ITEM = """
             {"type":"object","additionalProperties":false,"required":["tool","arg"],"properties":{\
-            "tool":{"type":"string","enum":["search","read","history","logs","calls","table"]},\
+            "tool":{"type":"string","enum":["search","read","history","logs","recheck","calls","table"]},\
             "arg":{"type":"string"},"line":{"type":"integer"}}}""";
     private static final String PLAN_SCHEMA = """
-            {"type":"object","additionalProperties":false,"required":["hypotheses"],"properties":{\
+            {"type":"object","additionalProperties":false,"required":["incident_type","hypotheses"],"properties":{\
+            "incident_type":{"type":"string","enum":[%s]},\
             "hypotheses":{"type":"array","minItems":2,"maxItems":3,"items":{"type":"object",\
             "additionalProperties":false,"required":["claim","refute_if","queries"],"properties":{\
             "claim":{"type":"string"},"refute_if":{"type":"string"},\
-            "queries":{"type":"array","minItems":1,"maxItems":3,"items":%s}}}}}}""".formatted(QUERY_ITEM);
+            "queries":{"type":"array","minItems":1,"maxItems":3,"items":%s}}}}}}""".formatted(TYPES, QUERY_ITEM);
     private static final String JUDGE_SCHEMA = """
             {"type":"object","additionalProperties":false,"required":["verdict","reason","citations","next_queries"],\
             "properties":{"verdict":{"type":"string","enum":["SUPPORTED","REFUTED","INSUFFICIENT"]},\
@@ -79,11 +86,14 @@ public final class HypothesisLoop {
     public record Finding(Grade grade, String claim, String refuteIf, String reason, List<Citation> citations) {
     }
 
-    public record Result(List<Finding> findings, int rounds, int calls, long inputTokens, long outputTokens) {
+    public record Result(List<Finding> findings, int rounds, int calls, long inputTokens, long outputTokens, String type) {
 
         /** 상황판에 붙일 글. 반박된 가설도 남겨서 무엇을 지웠는지 보이게 한다. */
         public String text() {
             StringBuilder out = new StringBuilder();
+            if (type != null && !type.isBlank()) {
+                out.append("유형: ").append(type).append('\n');
+            }
             if (!findings.isEmpty() && findings.stream().allMatch(f -> f.grade() == Grade.반박)) {
                 out.append("가설이 모두 반박됐습니다. 원인 후보를 먼저 확인하세요.\n");
             }
@@ -135,12 +145,17 @@ public final class HypothesisLoop {
         AtomicInteger calls = new AtomicInteger();
         AtomicLong input = new AtomicLong();
         AtomicLong output = new AtomicLong();
+        AtomicReference<String> type = new AtomicReference<>("");
         ExecutorService pool = Executors.newFixedThreadPool(3);
         try {
             String context = "[장애]\n" + incident + "\n\n" + evidence.initial();
             var graph = new StateGraph<>(State::new)
-                    .addNode("plan", node_async(state -> Map.of("hypotheses",
-                            plan(ask("plan", context, PLAN_SCHEMA, calls, input, output)))))
+                    .addNode("plan", node_async(state -> {
+                        JsonNode body = ask("plan", context, PLAN_SCHEMA, calls, input, output);
+                        String chosen = body.path("incident_type").asString("");
+                        type.set(TYPE_LIST.contains(chosen) ? chosen : "기타");
+                        return Map.of("hypotheses", plan(body));
+                    }))
                     .addNode("gather", node_async(state -> Map.of("hypotheses", gather(state.hypotheses(), evidence))))
                     .addNode("judge", node_async(state -> {
                         var futures = state.hypotheses().stream().map(h -> CompletableFuture.supplyAsync(
@@ -164,7 +179,7 @@ public final class HypothesisLoop {
                 // 모델 호출이 한 번 실패하면 저장된 단계부터 한 번만 이어서 실행한다.
                 end = graph.invoke(GraphInput.resume(), config).orElseThrow();
             }
-            return new Result(grade(end.hypotheses(), evidence), end.round(), calls.get(), input.get(), output.get());
+            return new Result(grade(end.hypotheses(), evidence), end.round(), calls.get(), input.get(), output.get(), type.get());
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
@@ -270,8 +285,14 @@ public final class HypothesisLoop {
                     reason = "인용한 근거를 확인하지 못함";
                 } else {
                     boolean onlyLog = h.citations().stream().allMatch(c -> c.source().equals("log"));
-                    grade = supported == 1 && refuted == hypotheses.size() - 1 && !(onlyLog && !evidence.hasTraceId())
-                            ? Grade.확정 : Grade.추정;
+                    boolean alone = supported == 1 && refuted == hypotheses.size() - 1 && !(onlyLog && !evidence.hasTraceId());
+                    // 확정은 가설이 맞다면 지금도 보여야 할 것을 다시 읽어 확인한 뒤에만 붙인다. 인용이 있다는 것만으로는 부족하다.
+                    boolean seenNow = h.citations().stream().anyMatch(evidence::confirmedNow);
+                    boolean explained = !evidence.hasRepository() || h.citations().stream().anyMatch(c -> !evidence.observed(c));
+                    grade = alone && seenNow && explained ? Grade.확정 : Grade.추정;
+                    if (alone && !(seenNow && explained)) {
+                        reason = (seenNow ? "코드나 변경 내역의 설명이 없어 추정으로 둠: " : "지금 다시 읽어 확인하지 못해 추정으로 둠: ") + reason;
+                    }
                 }
             }
             List<Citation> citations = grade == Grade.미확정 ? List.of() : h.citations();
