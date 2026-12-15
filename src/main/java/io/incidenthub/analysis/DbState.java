@@ -181,17 +181,111 @@ public final class DbState {
             return "";
         }
         StringBuilder out = new StringBuilder("가장 최근 데드락 (DB 시각 ").append(at.toString().replace('T', ' ')).append(")\n");
-        for (String block : section.group(3).split("\\*\\*\\* ")) {
-            Matcher query = DEADLOCK_QUERY.matcher(block);
-            if (query.find()) {
-                out.append("  트랜잭션의 SQL: `").append(mask(query.group(1))).append("`\n");
+        List<Tx> transactions = new ArrayList<>();
+        for (String block : section.group(3).split("\\*\\*\\* (?:\\(\\d\\) )?TRANSACTION:")) {
+            if (block.isBlank() || !TX_ID.matcher(block).find()) {
+                continue;
+            }
+            transactions.add(Tx.of(block));
+        }
+        for (int i = 0; i < transactions.size(); i++) {
+            Tx tx = transactions.get(i);
+            out.append("  트랜잭션 ").append(i + 1).append(tx.seconds == null ? "" : " (" + tx.seconds + "초째)")
+                    .append("의 SQL: `").append(mask(tx.query)).append("`\n");
+            if (tx.waiting != null) {
+                out.append("    기다린 잠금: ").append(tx.waiting).append('\n');
+                int holder = indexOf(transactions, tx.waiting.holderId);
+                if (holder >= 0) {
+                    out.append("    그 잠금을 쥔 쪽: 트랜잭션 ").append(holder + 1).append('\n');
+                }
             }
         }
+        out.append(cycle(transactions));
         Matcher victim = Pattern.compile("WE ROLL BACK TRANSACTION \\((\\d+)\\)").matcher(section.group(3));
         if (victim.find()) {
             out.append("  DB가 ").append(victim.group(1)).append("번째 트랜잭션을 되돌림\n");
         }
         return out.toString();
+    }
+
+    private static final Pattern TX_ID = Pattern.compile("TRANSACTION (\\d+)");
+    private static final Pattern LOCK = Pattern.compile(
+            "RECORD LOCKS space id \\d+ page no (\\d+) n bits \\d+ index (\\S+) of table (\\S+) trx id (\\d+) lock_mode (\\S+)([^\\n]*)"
+                    + "(?:\\nRecord lock, heap no (\\d+))?");
+    private static final Pattern ACTIVE = Pattern.compile("ACTIVE (\\d+) sec");
+
+    /** 잠금 하나. 레코드의 값은 읽지 않고 위치(페이지와 번호)만 쓴다. */
+    private record Lock(String table, String index, String mode, String page, String heap, String holderId) {
+        String place() {
+            return page + "/" + heap;
+        }
+
+        @Override
+        public String toString() {
+            return table + " " + index + " " + mode + " (페이지 " + page + ", 레코드 번호 " + heap + ")";
+        }
+    }
+
+    private static final class Tx {
+        String id;
+        String seconds;
+        String query = "";
+        Lock waiting;
+
+        static Tx of(String block) {
+            Tx tx = new Tx();
+            Matcher id = TX_ID.matcher(block);
+            if (id.find()) {
+                tx.id = id.group(1);
+            }
+            Matcher active = ACTIVE.matcher(block);
+            tx.seconds = active.find() ? active.group(1) : null;
+            Matcher query = DEADLOCK_QUERY.matcher(block);
+            if (query.find()) {
+                tx.query = query.group(1).split("\\n\\*\\*\\*")[0];
+            }
+            int wait = block.indexOf("WAITING FOR THIS LOCK TO BE GRANTED");
+            if (wait >= 0) {
+                String rest = block.substring(wait);
+                Matcher lock = LOCK.matcher(rest);
+                if (lock.find()) {
+                    String conflict = null;
+                    int other = rest.indexOf("CONFLICTING WITH");
+                    if (other >= 0) {
+                        Matcher held = LOCK.matcher(rest.substring(other));
+                        conflict = held.find() ? held.group(4) : null;
+                    }
+                    tx.waiting = new Lock(lock.group(3), lock.group(2), lock.group(5),
+                            lock.group(1), lock.group(7) == null ? "?" : lock.group(7), conflict);
+                }
+            }
+            return tx;
+        }
+    }
+
+    private static int indexOf(List<Tx> transactions, String id) {
+        for (int i = 0; i < transactions.size(); i++) {
+            if (transactions.get(i).id != null && transactions.get(i).id.equals(id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** 서로 상대가 쥔 잠금을 기다리는지, 같은 레코드를 두고 다툰 것인지를 코드가 가려 적는다. */
+    private static String cycle(List<Tx> transactions) {
+        if (transactions.size() != 2 || transactions.get(0).waiting == null || transactions.get(1).waiting == null) {
+            return "";
+        }
+        Lock a = transactions.get(0).waiting;
+        Lock b = transactions.get(1).waiting;
+        boolean mutual = indexOf(transactions, a.holderId) == 1 && indexOf(transactions, b.holderId) == 0;
+        if (!mutual) {
+            return "";
+        }
+        return a.table.equals(b.table) && !a.place().equals(b.place())
+                ? "  서로 상대가 쥔 레코드를 기다림: 같은 테이블의 서로 다른 레코드를 반대 순서로 잠근 순환\n"
+                : "  서로 상대가 쥔 잠금을 기다림\n";
     }
 
     /** SQL에 든 값(이름, 토큰, ID 등)은 모델에 보내지 않는다. */

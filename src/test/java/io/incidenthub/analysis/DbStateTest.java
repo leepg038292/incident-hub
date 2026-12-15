@@ -59,4 +59,70 @@ class DbStateTest {
                 .contains("update t set v = ? where id = ?", "2번째 트랜잭션을 되돌림").doesNotContain("secret");
         assertThat(DbState.latestDeadlock(status, now.plusDays(3))).isEmpty();
     }
+
+    @Test
+    void 데드락의_잠금_순환을_레코드_위치로_알려준다() {
+        // 실제 MariaDB 11에서 크루 두 행을 반대 순서로 갱신해 얻은 출력이다.
+        String status = """
+------------------------
+LATEST DETECTED DEADLOCK
+------------------------
+2026-12-15 11:07:36 0x7f44200c26c0
+*** (1) TRANSACTION:
+TRANSACTION 25, ACTIVE 3 sec starting index read
+mysql tables in use 1, locked 1
+LOCK WAIT 3 lock struct(s), heap size 1120, 2 row lock(s), undo log entries 1
+MariaDB thread id 5, OS thread handle 139930572170944, query id 11 localhost root Updating
+update crews set last_run_at=now() where id=1
+*** WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS space id 8 page no 3 n bits 320 index PRIMARY of table `shop`.`crews` trx id 25 lock_mode X locks rec but not gap waiting
+Record lock, heap no 6 PHYSICAL RECORD: n_fields 4; compact format; info bits 0
+ 0: len 8; hex 8000000000000001; asc         ;;
+ 1: len 6; hex 000000000018; asc       ;;
+ 2: len 7; hex 060000002e0110; asc     .  ;;
+ 3: len 5; hex 99bb9eb1e0; asc      ;;
+
+*** CONFLICTING WITH:
+RECORD LOCKS space id 8 page no 3 n bits 320 index PRIMARY of table `shop`.`crews` trx id 24 lock_mode X locks rec but not gap
+Record lock, heap no 6 PHYSICAL RECORD: n_fields 4; compact format; info bits 0
+ 0: len 8; hex 8000000000000001; asc         ;;
+ 1: len 6; hex 000000000018; asc       ;;
+ 2: len 7; hex 060000002e0110; asc     .  ;;
+ 3: len 5; hex 99bb9eb1e0; asc      ;;
+
+
+*** (2) TRANSACTION:
+TRANSACTION 24, ACTIVE 4 sec starting index read
+mysql tables in use 1, locked 1
+LOCK WAIT 3 lock struct(s), heap size 1120, 2 row lock(s), undo log entries 1
+MariaDB thread id 4, OS thread handle 139930572478144, query id 10 localhost root Updating
+update crews set last_run_at=now() where id=2
+*** WAITING FOR THIS LOCK TO BE GRANTED:
+RECORD LOCKS space id 8 page no 3 n bits 320 index PRIMARY of table `shop`.`crews` trx id 24 lock_mode X locks rec but not gap waiting
+Record lock, heap no 7 PHYSICAL RECORD: n_fields 4; compact format; info bits 0
+ 0: len 8; hex 8000000000000002; asc         ;;
+ 1: len 6; hex 000000000019; asc       ;;
+ 2: len 7; hex 070000002e0110; asc     .  ;;
+ 3: len 5; hex 99bb9eb1e1; asc      ;;
+
+*** CONFLICTING WITH:
+RECORD LOCKS space id 8 page no 3 n bits 320 index PRIMARY of table `shop`.`crews` trx id 25 lock_mode X locks rec but not gap
+Record lock, heap no 7 PHYSICAL RECORD: n_fields 4; compact format; info bits 0
+ 0: len 8; hex 8000000000000002; asc         ;;
+ 1: len 6; hex 000000000019; asc       ;;
+ 2: len 7; hex 070000002e0110; asc     .  ;;
+ 3: len 5; hex 99bb9eb1e1; asc      ;;
+
+*** WE ROLL BACK TRANSACTION (1)
+------------
+TRANSACTIONS
+""";
+        var now = LocalDateTime.parse("2026-12-15T11:10:00");
+
+        String text = DbState.latestDeadlock(status, now);
+
+        assertThat(text).contains("트랜잭션 1", "트랜잭션 2", "`shop`.`crews` PRIMARY", "그 잠금을 쥔 쪽: 트랜잭션 2",
+                "그 잠금을 쥔 쪽: 트랜잭션 1", "같은 테이블의 서로 다른 레코드를 반대 순서로 잠근 순환", "1번째 트랜잭션을 되돌림");
+        assertThat(text).doesNotContain("8000000000000001").doesNotContain("hex");
+    }
 }
