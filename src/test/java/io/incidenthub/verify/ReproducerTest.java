@@ -133,4 +133,11 @@ class ReproducerTest {
 
         assertThat(text).contains("[소스 a.CrewStatOutboxProcessor]", "[소스 a.b.CrewRepository]").doesNotContain("Other");
     }
+
+    @Test
+    void 문자열_안의_슬래시_두개는_주석으로_읽지_않는다() {
+        String code = Reproducer.codeOnly("String url = \"jdbc:mariadb://db:3306/x\";\nFoo f = new Foo(url); // 주석 Bar\n");
+        org.junit.jupiter.api.Assertions.assertTrue(Reproducer.uses(code, "Foo"));
+        org.junit.jupiter.api.Assertions.assertFalse(Reproducer.uses(code, "Bar"));
+    }
 }

@@ -109,8 +109,16 @@ public final class Reproducer {
 
     /** 주석, 문자열, import를 뺀 코드. 주석에 이름만 적어 두고 부르지 않는 테스트를 가려내려고 쓴다. */
     static String codeOnly(String source) {
-        return source.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ")
-                .replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"").replaceAll("(?m)^\\s*(?:import|package)\\s[^;]*;", " ");
+        // 한 번에 훑어야 한다: 문자열 안의 "//"를 주석으로, 주석 안의 따옴표를 문자열로 잘못 읽지 않는다.
+        java.util.regex.Matcher m = Pattern.compile(
+                "(?s)/\\*.*?\\*/|//[^\\n]*|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'").matcher(source);
+        StringBuilder sb = new StringBuilder();
+        while (m.find()) {
+            String t = m.group();
+            m.appendReplacement(sb, java.util.regex.Matcher.quoteReplacement(t.startsWith("\"") ? "\"\"" : t.startsWith("'") ? "''" : " "));
+        }
+        m.appendTail(sb);
+        return sb.toString().replaceAll("(?m)^\\s*(?:import|package)\\s[^;]*;", " ");
     }
 
     /** 코드에서 그 클래스를 만들거나(new), 정적으로 부르거나, 변수로 받아 쓰는지. X.class만 적은 것은 부른 것이 아니다. */
