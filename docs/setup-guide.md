@@ -315,7 +315,29 @@ hub 컴퓨터에 `aws` CLI와 자격 증명(가능하면 IAM 역할)이 있어�
 
 토큰에 `event:read` 권한이 필요합니다.
 
-### 4-8. 목록에 없는 것
+### 4-8. 재현 검증(repro, 선택)
+
+가설을 격리 환경에서 실제로 재현해 보는 단계입니다. 설정이 없는 서비스는 이 단계를 건너뛰고 지금처럼 분석합니다. 켜려면 Docker가 hub와 같은 컴퓨터에 있어야 하고, `git` 연결도 켜져 있어야 합니다. **Java(Gradle이나 Maven) 저장소만** 됩니다.
+
+    repro:
+      image: eclipse-temurin:21-jdk                       # 빌드와 테스트를 돌릴 이미지
+      prepare: sh gradlew --no-daemon testClasses         # 의존성 내려받기와 빌드. 네트워크가 열린 단계라 모델이 쓴 테스트는 아직 없습니다
+      test: sh gradlew --offline --no-daemon test --tests {class} -i   # {class}는 모델이 쓴 테스트 이름으로 바뀝니다
+      db-image: mariadb:11                                # DB가 필요한 장애를 재현할 때만. 빈 DB가 호스트 이름 db로 뜹니다
+      db-env: {MARIADB_ROOT_PASSWORD: test, MARIADB_DATABASE: test}   # 테스트용 값만. 값은 모델에게 주지 않고 이름만 줍니다
+      cache-mount: /root/.gradle                          # 의존성 캐시 위치(다음 시도가 빨라집니다)
+      extra-sources: src/main/java/.../entity,src/main/java/.../repository   # 모델이 테스트를 쓰는 데 늘 필요한 소스 경로(쉼표 구분)
+      hint: |
+        테스트를 어떻게 쓰면 되는지 서비스가 직접 적습니다. 예: 스프링 컨텍스트 없이 new로 만들고, 리포지토리는 Proxy로 대신한다.
+      repeat: 3                                           # 같은 가설을 몇 번 재현해 모두 맞아야 인정할지(기본 3)
+
+- `extra-sources`와 `hint`가 재현 성공률을 가장 크게 좌우합니다. 모델이 엔티티 소스가 없다는 이유로 포기하는 일이 가장 흔했습니다.
+- 재현에 쓰는 DB 값은 **테스트용으로만** 적습니다. 운영 비밀번호를 넣지 마세요.
+- 재현이 돼도 등급은 올라가지 않고 "재현 가능" 메모만 붙습니다. 증상이 같다는 것만으로는 원인을 가릴 수 없기 때문입니다.
+- 모델이 쓴 테스트가 저장소의 서비스 코드를 하나도 부르지 않거나, 장애 오류 문구를 문자열로 적으면 코드가 탈락시킵니다.
+- 지원하는 DB 증상: MariaDB·MySQL 오류 번호, PostgreSQL·SQL Server·Oracle의 데드락 문구. 그 밖의 DB는 예외 이름으로만 비교합니다.
+
+### 4-9. 목록에 없는 것
 
     http:
       urls: {payment: 'https://status.example.com/api/v2/status.json'}

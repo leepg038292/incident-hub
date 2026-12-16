@@ -192,7 +192,7 @@ public final class Reproducer {
         while (matcher.find()) {
             String literal = matcher.group();
             String lower = literal.toLowerCase();
-            if (lower.contains("deadlock found")) {
+            if (Symptoms.DEADLOCK.matcher(literal).find()) {
                 return literal;
             }
             for (String code : expected.codes()) {

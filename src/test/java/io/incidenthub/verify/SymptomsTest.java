@@ -53,4 +53,13 @@ class SymptomsTest {
         // 장애 쪽에 테이블 이름이 없으면 번호만 비교한다
         assertThat(Symptoms.matches("ERROR 1213: Deadlock found", "Error: 1213 Deadlock found table `orders`")).isTrue();
     }
+
+    @Test
+    void DB_종류가_달라도_데드락_증상은_같게_읽는다() {
+        assertThat(Symptoms.matches("ERROR: deadlock detected\n  Detail: Process 12 waits for ShareLock",
+                "org.postgresql.util.PSQLException: ERROR: deadlock detected")).isTrue();
+        assertThat(Symptoms.matches("Transaction (Process ID 55) was deadlocked on lock resources and has been chosen as the deadlock victim",
+                "was deadlocked on lock resources ... deadlock victim")).isTrue();
+        assertThat(Symptoms.matches("ERROR: deadlock detected", "Lock wait timeout exceeded")).isFalse();
+    }
 }
