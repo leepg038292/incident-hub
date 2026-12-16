@@ -86,13 +86,21 @@ public final class HypothesisLoop {
     public record Finding(Grade grade, String claim, String refuteIf, String reason, List<Citation> citations) {
     }
 
-    public record Result(List<Finding> findings, int rounds, int calls, long inputTokens, long outputTokens, String type) {
+    public record Result(List<Finding> findings, int rounds, int calls, long inputTokens, long outputTokens, String type,
+                         String evidenceStatus) {
+
+        public Result(List<Finding> findings, int rounds, int calls, long inputTokens, long outputTokens, String type) {
+            this(findings, rounds, calls, inputTokens, outputTokens, type, "");
+        }
 
         /** 상황판에 붙일 글. 반박된 가설도 남겨서 무엇을 지웠는지 보이게 한다. */
         public String text() {
             StringBuilder out = new StringBuilder();
             if (type != null && !type.isBlank()) {
                 out.append("유형: ").append(type).append('\n');
+            }
+            if (evidenceStatus != null && !evidenceStatus.isBlank()) {
+                out.append(evidenceStatus).append('\n');
             }
             if (!findings.isEmpty() && findings.stream().allMatch(f -> f.grade() == Grade.반박)) {
                 out.append("가설이 모두 반박됐습니다. 원인 후보를 먼저 확인하세요.\n");
@@ -179,7 +187,9 @@ public final class HypothesisLoop {
                 // 모델 호출이 한 번 실패하면 저장된 단계부터 한 번만 이어서 실행한다.
                 end = graph.invoke(GraphInput.resume(), config).orElseThrow();
             }
-            return new Result(grade(end.hypotheses(), evidence), end.round(), calls.get(), input.get(), output.get(), type.get());
+            List<String> gaps = RequiredEvidence.missing(type.get(), evidence::has);
+            return new Result(grade(end.hypotheses(), evidence, gaps), end.round(), calls.get(), input.get(), output.get(), type.get(),
+                    RequiredEvidence.line(type.get(), evidence::has));
         } catch (RuntimeException e) {
             throw e;
         } catch (Exception e) {
@@ -267,7 +277,7 @@ public final class HypothesisLoop {
      * 반박도 실재하는 인용이 있어야 한다. "조회에 안 나왔다"만으로는 지우지 않고 미확정으로 둔다.
      * 확정은 지지된 가설이 하나뿐이고 나머지가 모두 반박됐을 때만 붙인다.
      */
-    private static List<Finding> grade(List<Hypothesis> hypotheses, Evidence evidence) {
+    private static List<Finding> grade(List<Hypothesis> hypotheses, Evidence evidence, List<String> gaps) {
         long supported = hypotheses.stream().filter(h -> h.verdict().equals("SUPPORTED")).count();
         long refuted = hypotheses.stream().filter(h -> h.verdict().equals("REFUTED") && backed(h, evidence)).count();
         return hypotheses.stream().map(h -> {
@@ -293,6 +303,10 @@ public final class HypothesisLoop {
                             .anyMatch(c -> !evidence.observed(c)
                                     || (c.source().equals("thread") || c.source().equals("db")) && evidence.confirmedNow(c) && linked(c, h.claim()));
                     grade = alone && seenNow && explained ? Grade.확정 : Grade.추정;
+                    if (grade == Grade.확정 && !gaps.isEmpty()) {
+                        grade = Grade.추정;
+                        reason = "필수 근거 결측(" + String.join(", ", gaps) + ")이라 추정으로 둠: " + reason;
+                    }
                     if (alone && !(seenNow && explained)) {
                         reason = (seenNow ? "코드나 변경 내역의 설명이 없어 추정으로 둠: " : "지금 다시 읽어 확인하지 못해 추정으로 둠: ") + reason;
                     }

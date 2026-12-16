@@ -147,7 +147,7 @@ public class Analyzer {
             changed = true;
         }
         return changed ? new HypothesisLoop.Result(findings, result.rounds(), result.calls(), result.inputTokens(),
-                result.outputTokens(), result.type()) : result;
+                result.outputTokens(), result.type(), result.evidenceStatus()) : result;
     }
 
     private static final java.util.Set<String> REPRODUCIBLE = java.util.Set.of(

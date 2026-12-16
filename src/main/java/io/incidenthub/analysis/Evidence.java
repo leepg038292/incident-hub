@@ -116,6 +116,21 @@ public final class Evidence {
         return code != null;
     }
 
+    /** 이 출처의 근거가 실제로 있는가. 연결 도구 구역은 "확인 불가"뿐이면 없는 것으로 본다. */
+    boolean has(String source) {
+        return switch (source) {
+            case "code", "diff" -> code != null;
+            case "log" -> !incidentLog.isBlank() || (logFile != null && Files.isReadable(logFile));
+            default -> usable(sections.getOrDefault(source, ""));
+        };
+    }
+
+    /** 머리글과 "확인 불가" 줄을 뺀 내용이 남는가. */
+    static boolean usable(String text) {
+        return text.lines().map(String::strip).anyMatch(line -> !line.isEmpty()
+                && !(line.startsWith("[") && line.endsWith("]")) && !line.contains("확인 불가"));
+    }
+
     private String recheckSource(String source) {
         String name = source.strip();
         if (recheck == null) {

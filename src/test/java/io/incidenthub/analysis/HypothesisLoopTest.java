@@ -131,6 +131,41 @@ class HypothesisLoopTest {
     }
 
     @Test
+    void 필수_근거가_결측이면_확정이_될_가설도_추정으로_두고_현황을_보인다() {
+        String lock = "트랜잭션 1이 crews PRIMARY 잠금을 기다림";
+        var plan = """
+                {"incident_type":"커넥션풀_스레드","hypotheses":[
+                 {"claim":"반대 순서로 crews 행 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"db"}]},
+                 {"claim":"권한 문제","refute_if":"-","queries":[{"tool":"logs","arg":"denied"}]}]}""";
+        Evidence evidence = Evidence.of(repo.toString(), "HEAD", null, null,
+                        "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null, true, true)
+                .with(java.util.Map.of("db", lock + "\n"))
+                .recheckWith(source -> lock + "\n");
+        Model model = (system, input, schema) -> {
+            String body;
+            if (!input.contains("[가설]")) {
+                body = plan;
+            } else if (input.contains("[가설]\n반대")) {
+                body = """
+                        {"verdict":"SUPPORTED","reason":"순환","next_queries":[],"citations":[
+                         {"source":"db","path":"","line":0,"quote":"%s"},
+                         {"source":"code","path":"src/main/java/a/Stat.java","line":3,"quote":"return sum.divide(distance);"}]}""".formatted(lock);
+            } else {
+                body = """
+                        {"verdict":"REFUTED","reason":"권한 오류 없음","next_queries":[],"citations":%s}""".formatted(refutation);
+            }
+            return new Model.Reply(json.readTree(body), 1, 1);
+        };
+
+        var result = new HypothesisLoop(model, 12).analyze("Deadlock found", evidence);
+
+        // 유형이 커넥션풀_스레드이면 스레드 덤프와 지표가 필요한데 둘 다 없다.
+        assertThat(result.findings().getFirst().grade()).isEqualTo(Grade.추정);
+        assertThat(result.text()).contains("필수 근거 결측(thread, metric)이라 추정으로 둠")
+                .contains("근거 현황: 있음 [], 결측 [thread, metric]");
+    }
+
+    @Test
     void 확정에_코드_설명은_스레드나_DB가_원인을_직접_보일_때만_생략한다() {
         String lock = "트랜잭션 1이 crews PRIMARY 잠금을 기다림";
         var plan = """
