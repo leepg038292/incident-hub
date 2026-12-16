@@ -1,0 +1,70 @@
+# WayToEarth(첫 대상 서비스)용 hub.yml 예시. 실행하는 폴더에 hub.yml로 복사해 쓴다. 비밀 값은 환경 변수로 넣는다.
+# 새 서비스는 hub.example.yml을 복사해 시작한다. 이 파일은 연결 도구를 전부 환경 변수로 열어 둔 완성형 예다.
+hub:
+  sentry:
+    routes:
+      # 위에서부터 처음 맞는 것만 장애로 만든다. 맞는 것이 없으면 버린다(Sentry에는 남는다).
+      - project: ${SENTRY_PROJECT:waytoearth}
+        contains: CrewStatOutboxProcessor
+        service: waytoearth
+        type: LOST
+  services:
+    waytoearth:
+      base-url: ${WAYTOEARTH_BASE_URL:http://localhost:8080/v1/admin}
+      token: ${WAYTOEARTH_TOKEN:}
+      # 조사에 읽는 곳. 주소를 채운 것만 켜진다(모두 읽기만 한다). enabled: false를 적으면 값이 있어도 끈다.
+      # 켜진 도구를 끄려면 쉼표로 적는다. 예: redis,kafka (모든 서비스에서 끄려면 HUB_DISABLED)
+      disabled: ${WAYTOEARTH_DISABLED:}
+      connectors:
+        git:
+          repo: ${WAYTOEARTH_REPO:}
+          ref: ${WAYTOEARTH_REF:HEAD}
+        logfile:
+          path: ${WAYTOEARTH_LOG:}
+        threaddump:
+          # Actuator의 /actuator/threaddump 주소. 인증 없이 열려 있으면 운영에는 쓰지 않는다.
+          url: ${WAYTOEARTH_THREADDUMP:}
+          token: ${WAYTOEARTH_ACTUATOR_TOKEN:}
+          user: ${WAYTOEARTH_ACTUATOR_USER:}
+          password: ${WAYTOEARTH_ACTUATOR_PASSWORD:}
+          app-package: com.waytoearth
+        mariadb:
+          # 읽기 전용 계정(PROCESS 권한). 주소에 DB 이름은 넣지 않는다.
+          url: ${WAYTOEARTH_DB_URL:}
+          user: ${WAYTOEARTH_DB_USER:}
+          password: ${WAYTOEARTH_DB_PASSWORD:}
+        redis:
+          # redis://[:비밀번호@]호스트:포트
+          url: ${WAYTOEARTH_REDIS:}
+          user: ${WAYTOEARTH_REDIS_USER:}
+          password: ${WAYTOEARTH_REDIS_PASSWORD:}
+        docker:
+          # 볼 컨테이너 이름을 쉼표로 적는다. 적은 것만 읽는다.
+          containers: ${WAYTOEARTH_CONTAINERS:}
+        prometheus:
+          # 식은 Spring Boot의 기본 지표 이름이다.
+          url: ${WAYTOEARTH_PROMETHEUS:}
+          token: ${WAYTOEARTH_PROMETHEUS_TOKEN:}
+          user: ${WAYTOEARTH_PROMETHEUS_USER:}
+          password: ${WAYTOEARTH_PROMETHEUS_PASSWORD:}
+        # 아래는 채운 것만 켜진다. 다른 서비스는 같은 모양을 복사해 쓴다.
+        postgres: {url: '${WAYTOEARTH_POSTGRES_URL:}', user: '${WAYTOEARTH_POSTGRES_USER:}', password: '${WAYTOEARTH_POSTGRES_PASSWORD:}'}
+        mysql: {url: '${WAYTOEARTH_MYSQL_URL:}', user: '${WAYTOEARTH_MYSQL_USER:}', password: '${WAYTOEARTH_MYSQL_PASSWORD:}'}
+        elasticsearch: {url: '${WAYTOEARTH_ELASTICSEARCH:}', user: '${WAYTOEARTH_ELASTICSEARCH_USER:}', password: '${WAYTOEARTH_ELASTICSEARCH_PASSWORD:}', api-key: '${WAYTOEARTH_ELASTICSEARCH_API_KEY:}'}
+        rabbitmq: {url: '${WAYTOEARTH_RABBITMQ:}', user: '${WAYTOEARTH_RABBITMQ_USER:}', password: '${WAYTOEARTH_RABBITMQ_PASSWORD:}'}
+        kafka: {bootstrap-servers: '${WAYTOEARTH_KAFKA:}', security-protocol: '${WAYTOEARTH_KAFKA_PROTOCOL:}', sasl-mechanism: '${WAYTOEARTH_KAFKA_SASL:}', user: '${WAYTOEARTH_KAFKA_USER:}', password: '${WAYTOEARTH_KAFKA_PASSWORD:}', truststore: '${WAYTOEARTH_KAFKA_TRUSTSTORE:}', truststore-password: '${WAYTOEARTH_KAFKA_TRUSTSTORE_PASSWORD:}'}
+        loki: {url: '${WAYTOEARTH_LOKI:}', query: '${WAYTOEARTH_LOKI_QUERY:}', user: '${WAYTOEARTH_LOKI_USER:}', password: '${WAYTOEARTH_LOKI_PASSWORD:}', token: '${WAYTOEARTH_LOKI_TOKEN:}', tenant: '${WAYTOEARTH_LOKI_TENANT:}'}
+        actuator: {url: '${WAYTOEARTH_ACTUATOR:}', token: '${WAYTOEARTH_ACTUATOR_TOKEN:}', user: '${WAYTOEARTH_ACTUATOR_USER:}', password: '${WAYTOEARTH_ACTUATOR_PASSWORD:}'}
+        server: {disks: '${WAYTOEARTH_DISKS:}'}
+        healthcheck: {targets: '${WAYTOEARTH_TARGETS:}'}
+        kubernetes: {namespace: '${WAYTOEARTH_K8S_NAMESPACE:}'}
+        cloudwatch: {log-group: '${WAYTOEARTH_AWS_LOG_GROUP:}', region: '${WAYTOEARTH_AWS_REGION:}'}
+        github: {repo: '${WAYTOEARTH_GITHUB_REPO:}', token: '${WAYTOEARTH_GITHUB_TOKEN:}'}
+        mongodb: {url: '${WAYTOEARTH_MONGODB:}', user: '${WAYTOEARTH_MONGODB_USER:}', password: '${WAYTOEARTH_MONGODB_PASSWORD:}'}
+        datadog: {api-key: '${WAYTOEARTH_DATADOG_API_KEY:}', app-key: '${WAYTOEARTH_DATADOG_APP_KEY:}', url: '${WAYTOEARTH_DATADOG_URL:}'}
+        sentry-issues: {token: '${WAYTOEARTH_SENTRY_TOKEN:}', org: '${SENTRY_ORG:}', project: '${WAYTOEARTH_SENTRY_PROJECT:}'}
+        # 목록에 없는 도구는 http(주소 이름: 주소, headers)와 command(이름: [명령, 인자…])로 붙인다.
+      types:
+        LOST:
+          conditions: [from, to]
+          lookback: 1h

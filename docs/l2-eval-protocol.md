@@ -72,7 +72,7 @@ L2는 여러 서비스에서 쓰는 공용 기능이다. 한두 사례에 맞춰
 
 | 장치 | 막는 것 | 위치 |
 |---|---|---|
-| `GenericityTest` | 공용 자바 코드에 서비스 이름(waytoearth, crew 등)이 들어감. 카멜케이스도 잡음 | `src/test/.../guard/` |
+| `GenericityTest` | 공용 자바 코드와 `src/main/resources`(application.yml, 프롬프트)에 서비스 이름(waytoearth, crew 등)이 들어감. 카멜케이스도 잡음 | `src/test/.../guard/` |
 | `scripts/check_ledger.py` | 재현 규칙 파일(Reproducer, Symptoms, Sandbox)을 고치고 3절 표에 줄을 안 더함 | git `pre-commit`(`git config core.hooksPath .githooks`), GitHub Actions `guard.yml`, Claude Code 훅 |
 | `.claude/hooks/guard.py` | 커밋 전 위 검사, 결과 파일 없이 "측정했다" 문구를 쓴 커밋에 경고, 검증용 정답 폴더 읽기 차단 | `.claude/settings.json` |
 | `scripts/l2_tally.py` | 결과 표를 손으로 쓰는 일. 모델이 테스트를 안 쓰고 끝난 재현못함에 경고 표시 | 결과 폴더의 `out*.txt` |
@@ -80,3 +80,10 @@ L2는 여러 서비스에서 쓰는 공용 기능이다. 한두 사례에 맞춰
 | `.claude/skills/eval-discipline` | 위 절차를 작업 시작 때 불러오는 스킬 | `.claude/skills/` |
 
 **기계로 못 막는 것**: 검증용 케이스가 정말 어려운지, 규칙이 일반 규칙인지 특정 케이스 맞춤인지는 사람이나 독립 검토가 필요하다. 훅은 Claude Code로 작업할 때만 걸리고, git 훅은 각자 `core.hooksPath`를 설정해야 하며(CI는 항상 걸림), `--no-verify`로 우회할 수 있다.
+
+**공용성 점검(2026-12-16)에서 나온 한계**
+- `GenericityTest`의 금지어는 WayToEarth에서 나온 단어뿐이다. 다음 서비스의 이름이 새어 들어가는 것은 그 단어를 목록에 더하기 전까지 못 잡는다.
+- 공용 `application.yml`에 첫 서비스(WayToEarth)의 연결 설정과 Sentry 라우트가 들어 있었다. `examples/waytoearth/hub.yml`로 옮겼고, 기본 지표 식(Spring Boot 이름)만 공용에 남겼다. `IncidentFlowTest`가 이 예시 파일을 읽으므로 예시가 깨지면 시험이 실패한다.
+- 재현(L2)은 Java 소스와 Gradle/Maven 프로젝트만 지원한다. 데이터 클래스 면제 목록(`Dto`, `Response`, `Entity` 등)도 자바·스프링 이름 관례에 기댄다. 다른 언어 서비스에는 재현이 확인불가로 끝난다.
+- 규칙은 WayToEarth의 두 케이스(x, y)로 고쳤다. 다른 서비스에서 잰 적이 없다.
+- 초당 SELECT 수(`QueryRate`)는 MariaDB 수집기에만 있다. MySQL은 쿼리별 횟수만, PostgreSQL은 `pg_stat_statements` 확장이 있어야 한다. 확장이 없는 PostgreSQL에서는 N+1 횟수 근거가 없다.

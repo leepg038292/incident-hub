@@ -116,6 +116,8 @@ connectors:
 
 Java 21이 필요합니다.
 
+서비스 설정은 공용 코드에 없습니다. 실행하는 폴더에 `hub.yml`을 두고 서비스를 적습니다. 새 서비스는 `hub.example.yml`을 복사해 시작하고, 첫 대상 서비스(WayToEarth)의 완성형 예는 `examples/waytoearth/hub.yml`입니다(`cp examples/waytoearth/hub.yml hub.yml`).
+
     HUB_ALERT_TOKEN=... HUB_ADMIN_TOKEN=... WAYTOEARTH_TOKEN=... ./gradlew bootRun
 
 | 환경 변수 | 용도 |
@@ -159,7 +161,7 @@ API 키 없이 이 컴퓨터에 로그인된 Claude 구독 한도를 씁니다. 
 | `WAYTOEARTH_REPO` | 대상 서비스의 git 저장소 경로. 커밋된 파일만 읽음 |
 | `WAYTOEARTH_LOG` | 대상 서비스의 로그 파일 |
 | `WAYTOEARTH_THREADDUMP` | 대상 서비스의 `/actuator/threaddump` 주소. 없으면 스레드 덤프를 보지 않음. 웨이투어스는 dev에서만 노출 |
-| `WAYTOEARTH_PROMETHEUS` | 대상 서비스를 수집하는 Prometheus 주소. 없으면 지표를 보지 않음. 조회 식은 `application.yml` |
+| `WAYTOEARTH_PROMETHEUS` | 대상 서비스를 수집하는 Prometheus 주소. 없으면 지표를 보지 않음. 조회 식은 서비스에 적지 않으면 `application.yml`의 기본 식(Spring Boot 지표 이름) |
 | `WAYTOEARTH_DB_URL`, `_USER`, `_PASSWORD` | 대상 서비스 DB의 읽기 전용 계정(PROCESS 권한). 주소는 `jdbc:mariadb://호스트:포트/`처럼 DB 이름 없이. 없으면 DB 상태를 보지 않음 |
 | `WAYTOEARTH_REDIS` | 대상 서비스의 Redis 주소 `redis://[:비밀번호@]호스트:포트`. 없으면 보지 않음. 값은 읽지 않고 상태와 느린 명령만 |
 | `WAYTOEARTH_CONTAINERS` | 볼 컨테이너 이름(쉼표 구분). hub와 같은 컴퓨터의 docker만. 없으면 보지 않음 |
@@ -181,7 +183,7 @@ API 키 없이 이 컴퓨터에 로그인된 Claude 구독 한도를 씁니다. 
 2. Client Secret을 `SENTRY_CLIENT_SECRET`, 프로젝트 slug를 `SENTRY_PROJECT`에 넣습니다.
 3. 대상 서비스에는 `SENTRY_DSN`을 넣습니다.
 
-어떤 오류를 어떤 장애 유형으로 볼지는 `application.yml`의 `hub.sentry.routes`에 적습니다.
+어떤 오류를 어떤 장애 유형으로 볼지는 `hub.yml`의 `hub.sentry.routes`에 적습니다(예: `examples/waytoearth/hub.yml`).
 `issue` 웹훅은 새 이슈가 생기거나 다시 열릴 때만 옵니다. 다시 일어나는 장애를 받으려면 hub에서 끝낸 뒤 Sentry 이슈도 Resolve해야 합니다.
 
 ## API
@@ -199,4 +201,4 @@ API 키 없이 이 컴퓨터에 로그인된 Claude 구독 한도를 씁니다. 
 
 조사에 읽는 곳은 `hub.services.<서비스>.connectors`에 적습니다. 주소를 채운 것만 켜지고, 시작할 때 켜진 것과 꺼진 것이 로그에 남습니다. 자세한 것은 `docs/connector-design.md`.
 
-`application.yml`의 `hub.services`에 주소, 장애 유형, 조회 조건을 적고, 서비스는 규약의 API를 구현합니다.
+`hub.yml`의 `hub.services`에 주소, 장애 유형, 조회 조건을 적고, 서비스는 규약의 API를 구현합니다.

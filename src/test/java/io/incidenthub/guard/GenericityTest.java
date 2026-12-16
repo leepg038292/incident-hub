@@ -26,10 +26,23 @@ class GenericityTest {
 
     @Test
     void 공용_자바_코드에_특정_서비스_이름이_없다() throws IOException {
+        assertThat(scan(Path.of("src/main/java"), ".java"))
+                .as("공용 코드에 서비스 이름이 있다. 설정(hub.yml)으로 빼라")
+                .isEmpty();
+    }
+
+    @Test
+    void 공용_설정과_프롬프트에도_특정_서비스_이름이_없다() throws IOException {
+        // 서비스 설정은 hub.yml(예: examples/)에 둔다. application.yml과 프롬프트는 어느 서비스에도 쓰이는 값만 둔다.
+        assertThat(scan(Path.of("src/main/resources"), ""))
+                .as("공용 설정에 서비스 이름이 있다. hub.yml 예시로 옮겨라")
+                .isEmpty();
+    }
+
+    private static List<String> scan(Path root, String suffix) throws IOException {
         List<String> hits = new ArrayList<>();
-        Path root = Path.of("src/main/java");
         try (Stream<Path> files = Files.walk(root)) {
-            for (Path file : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
+            for (Path file : (Iterable<Path>) files.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(suffix))::iterator) {
                 List<String> lines = Files.readAllLines(file);
                 for (int i = 0; i < lines.size(); i++) {
                     String line = lines.get(i);
@@ -41,9 +54,7 @@ class GenericityTest {
                 }
             }
         }
-        assertThat(hits)
-                .as("공용 코드에 서비스 이름이 있다. 설정(hub.yml)으로 빼라")
-                .isEmpty();
+        return hits;
     }
 
     /**

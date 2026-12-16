@@ -29,7 +29,9 @@ import java.util.function.BooleanSupplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+// 서비스 설정은 공용 application.yml에 없다. 예시 파일(examples/waytoearth/hub.yml)을 그대로 읽어서, 예시가 깨지면 이 시험이 실패한다.
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "spring.config.import=file:examples/waytoearth/hub.yml")
 class IncidentFlowTest {
 
     // ---- 가짜 대상 서비스와 가짜 Slack ----
