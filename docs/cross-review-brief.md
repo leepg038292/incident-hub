@@ -10,7 +10,7 @@
 |---|---|---|
 | A | 12-15 변경(유형 분류, 다시 읽기, 다시 읽어 확인해야 확정)은 정확도를 올리지 못했다. 맨 위 가설 정답 59/70(이전) → 56/70(이후) | `docs/eval-2026-12-16/round1-*.json`, `docs/work-log.md` 12-16 절 |
 | B | 4단계(확정 조건 완화, 표본 일부만 보여도 반박 금지, 가설에 세부 쓰지 않기)로 이전 수준(29/35)을 회복했다. 이전을 넘지는 못했다 | `round2-*.json`, `docs/work-log.md` |
-| C | 이후 버전의 x 하락은 수집 개선이 녹화 자료에 없었기 때문이다(녹화가 12-14, 수집 개선이 12-15) | `cases/waytoearth/metrics/recorded-blind/x-db.txt` (저장소에는 없을 수 있음. 작업 기록 참고) |
+| C | 이후 버전의 x 하락은 수집 개선이 녹화 자료에 없었기 때문이다(녹화가 12-14, 수집 개선이 12-15) | `cases/waytoearth/metrics/recorded-blind/x-db.txt` |
 | D | 증상(오류 번호)만 비교하는 L2 재현 검증은 맞는 원인과 틀린 원인을 가르지 못한다(1차 시험: 둘 다 재현됨) | `docs/work-log.md`, `verify/Reproducer.java` |
 | E | 틀린 확정(틀린 원인이 확정으로 나감)은 이전·이후 모두 0건이다 | `round*-grades.json`의 `wrong_confirmed` |
 
