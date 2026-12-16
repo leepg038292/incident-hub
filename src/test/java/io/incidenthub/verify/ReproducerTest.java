@@ -173,4 +173,31 @@ class ReproducerTest {
         String out = Reproducer.extraSources(dir, java.util.List.of("src/main/java/a/entity", "../etc", "secret.txt", "없는/경로"));
         assertThat(out).contains("class Crew").doesNotContain("비밀");
     }
+
+    @Test
+    void 컴파일_실패는_횟수에_세지_않고_다시_시도한다() throws Exception {
+        var calls = new java.util.concurrent.atomic.AtomicInteger();
+        Reproducer.Runner runner = (dir, spec) -> {
+            // 첫 시도는 컴파일 실패, 이후는 같은 증상
+            if (calls.incrementAndGet() == 1) {
+                return new Sandbox.Outcome(true, 1, "Execution failed for task ':compileTestJava'. FAILED", "");
+            }
+            return new Sandbox.Outcome(true, 1, "Error: 1213-40001: Deadlock found when trying to get lock", "");
+        };
+        var cfg = new Reproducer.Config("img", null, "gradle test --tests {class}", null, java.util.Map.of(), null, 60, "1g",
+                java.util.List.of(), "", 2);
+        var result = new Reproducer(modelWith("src/test/java/repro/DeadlockTest.java", "class DeadlockTest {}", ""), runner)
+                .reproduceRepeated(() -> java.nio.file.Files.createTempDirectory("t"), "반대 순서 잠금", LOG, cfg);
+        assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.재현됨);
+        assertThat(calls.get()).isEqualTo(3);
+    }
+
+    @Test
+    void 컴파일만_계속_실패하면_확인불가다() throws Exception {
+        Reproducer.Runner runner = (dir, spec) -> new Sandbox.Outcome(true, 1, "task ':compileTestJava' FAILED", "");
+        var cfg = new Reproducer.Config("img", null, "t {class}", null, java.util.Map.of(), null, 60, "1g", java.util.List.of(), "", 2);
+        var result = new Reproducer(modelWith("src/test/java/repro/DeadlockTest.java", "class DeadlockTest {}", ""), runner)
+                .reproduceRepeated(() -> java.nio.file.Files.createTempDirectory("t"), "가설", LOG, cfg);
+        assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.확인불가);
+    }
 }

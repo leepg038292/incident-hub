@@ -20,10 +20,6 @@ import java.util.Map;
 @EnabledIfEnvironmentVariable(named = "REPRO_REPO", matches = ".+")
 class ReproTrial {
 
-    private static Reproducer.Result result(java.util.List<Reproducer.Result> runs) {
-        return runs.getLast();
-    }
-
     @Test
     void 한_번_돌려_본다() throws Exception {
         var env = System.getenv();
@@ -37,39 +33,24 @@ class ReproTrial {
         var config = new Reproducer.Config(env.get("REPRO_IMAGE"), env.get("REPRO_PREPARE"), env.get("REPRO_TEST"),
                 env.get("REPRO_DB_IMAGE"), Map.of("MARIADB_ROOT_PASSWORD", "repro", "MARIADB_DATABASE", "repro"),
                 "/root/.gradle", 900, "3g", extra.isBlank() ? java.util.List.of() : java.util.List.of(extra.split(",")), hint, repeat);
-        var runs = new java.util.ArrayList<Reproducer.Result>();
-        for (int n = 1; n <= repeat; n++) {
-            Path source = Reproducer.export(env.get("REPRO_REPO"), env.getOrDefault("REPRO_REF", "HEAD"));
-            java.util.Set<Path> before = new java.util.HashSet<>();
-            try (var walk = Files.walk(source.resolve("src/test"))) {
-                walk.forEach(before::add);
-            } catch (java.io.IOException e) {
-                // src/test가 없는 저장소
-            }
-            try {
-                var result = new Reproducer(model, new Sandbox()::run).reproduce(source,
-                        Files.readString(Path.of(env.get("REPRO_CLAIM"))), Files.readString(Path.of(env.get("REPRO_LOG"))), config);
-                runs.add(result);
-                // 모델이 쓴 테스트를 사람이 읽을 수 있게 결과 옆에 남긴다.
-                try (var walk = Files.walk(source.resolve("src/test"))) {
-                    for (Path file : walk.filter(Files::isRegularFile).filter(f -> !before.contains(f)).toList()) {
-                        Files.copy(file, Path.of(env.get("REPRO_OUT") + ".run" + n + "." + file.getFileName()),
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        var seen = new java.util.concurrent.atomic.AtomicInteger();
+        var combined = new Reproducer(model, new Sandbox()::run).reproduceRepeated(
+                () -> Reproducer.export(env.get("REPRO_REPO"), env.getOrDefault("REPRO_REF", "HEAD")),
+                Files.readString(Path.of(env.get("REPRO_CLAIM"))), Files.readString(Path.of(env.get("REPRO_LOG"))), config,
+                source -> {
+                    // 모델이 쓴 테스트를 사람이 읽을 수 있게 결과 옆에 남긴다. 기존 테스트가 아닌 파일만 고른다.
+                    int n = seen.incrementAndGet();
+                    try (var walk = Files.walk(source.resolve("src/test"))) {
+                        for (Path file : walk.filter(Files::isRegularFile).filter(f -> f.toString().contains("/repro/")
+                                || f.getFileName().toString().matches(".*(Repro|Deadlock|Collision|Sharing).*\\.java")).toList()) {
+                            Files.copy(file, Path.of(env.get("REPRO_OUT") + ".try" + n + "." + file.getFileName()),
+                                    java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        }
+                    } catch (java.io.IOException e) {
+                        // 남기지 못해도 시험 결과에는 영향이 없다
                     }
-                }
-            } finally {
-                Reproducer.delete(source);
-            }
-            if (result(runs).verdict() != Reproducer.Verdict.재현됨) {
-                break;
-            }
-        }
-        var combined = Reproducer.combine(runs);
-        StringBuilder detail = new StringBuilder();
-        for (int n = 0; n < runs.size(); n++) {
-            detail.append("\n  ").append(n + 1).append("회: ").append(runs.get(n).verdict()).append(" | ").append(runs.get(n).reason());
-        }
-        String report = combined.verdict() + " | " + combined.reason() + detail;
+                });
+        String report = combined.verdict() + " | " + combined.reason();
         Files.writeString(Path.of(env.get("REPRO_OUT")), report + "\n");
     }
 }

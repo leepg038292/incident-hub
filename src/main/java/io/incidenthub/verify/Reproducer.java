@@ -32,6 +32,53 @@ public final class Reproducer {
 
     public enum Verdict { 재현됨, 재현못함, 확인불가 }
 
+    static final String COMPILE_FAILED = "재현 테스트가 컴파일되지 않음";
+
+    /** 장애 때의 코드를 새 폴더에 풀어 주는 것. 시도마다 새로 받는다(이전 시도의 빌드 결과가 남지 않게). */
+    public interface Exporter {
+        Path get() throws IOException, InterruptedException;
+    }
+
+    /**
+     * 같은 가설을 repeat번 재현해 본다. 모두 재현돼야 재현됨이다. 컴파일 실패는 횟수에 세지 않고 두 번까지 더 시도한다.
+     * 한 번이라도 재현되지 않으면 거기서 멈춘다(어차피 합친 결과가 재현됨이 될 수 없다).
+     */
+    public Result reproduceRepeated(Exporter exporter, String claim, String incidentLog, Config config)
+            throws IOException, InterruptedException {
+        return reproduceRepeated(exporter, claim, incidentLog, config, null);
+    }
+
+    /** inspector는 매 시도가 끝난 뒤 폴더를 지우기 전에 불린다(모델이 쓴 테스트를 남겨 두는 용도). */
+    public Result reproduceRepeated(Exporter exporter, String claim, String incidentLog, Config config,
+                                    java.util.function.Consumer<Path> inspector) throws IOException, InterruptedException {
+        java.util.List<Result> counted = new java.util.ArrayList<>();
+        Result lastUncounted = null;
+        int extra = 2;
+        int attempts = 0;
+        while (counted.size() < Math.max(1, config.repeat()) && attempts++ < Math.max(1, config.repeat()) + extra) {
+            Path source = exporter.get();
+            Result r;
+            try {
+                r = reproduce(source, claim, incidentLog, config);
+                if (inspector != null) {
+                    inspector.accept(source);
+                }
+            } finally {
+                delete(source);
+            }
+            if (r.verdict() == Verdict.확인불가 && COMPILE_FAILED.equals(r.reason())) {
+                lastUncounted = r;
+                continue;
+            }
+            counted.add(r);
+            if (r.verdict() != Verdict.재현됨) {
+                break;
+            }
+        }
+        return counted.isEmpty() ? (lastUncounted != null ? lastUncounted : new Result(Verdict.확인불가, "재현을 시도하지 못함"))
+                : combine(counted);
+    }
+
     public record Result(Verdict verdict, String reason) {
     }
 
@@ -113,8 +160,11 @@ public final class Reproducer {
             return new Result(Verdict.재현됨, "격리 환경에서 장애와 같은 증상이 남 (" + testClass + ")");
         }
         boolean compileFailed = outcome.output().contains("compileTestJava") && outcome.output().contains("FAILED");
-        return new Result(Verdict.재현못함, compileFailed ? "재현 테스트가 컴파일되지 않음"
-                : "격리 환경에서 장애와 같은 증상이 나지 않음 (종료 코드 " + outcome.exitCode() + ")");
+        if (compileFailed) {
+            // 모델이 쓴 코드의 실수이지 가설이 맞지 않는다는 뜻이 아니므로 재현못함으로 세지 않는다.
+            return new Result(Verdict.확인불가, COMPILE_FAILED);
+        }
+        return new Result(Verdict.재현못함, "격리 환경에서 장애와 같은 증상이 나지 않음 (종료 코드 " + outcome.exitCode() + ")");
     }
 
     /** 주석, 문자열, import를 뺀 코드. 주석에 이름만 적어 두고 부르지 않는 테스트를 가려내려고 쓴다. */

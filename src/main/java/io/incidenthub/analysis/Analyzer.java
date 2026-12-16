@@ -117,23 +117,8 @@ public class Analyzer {
                 continue;
             }
             try {
-                var runs = new ArrayList<Reproducer.Result>();
-                for (int n = 0; n < config.repeat(); n++) {
-                    Path source = null;
-                    try {
-                        source = Reproducer.export(git.get().get("repo"), ref);
-                        runs.add(new Reproducer(ai, new Sandbox()::run).reproduce(source, f.claim(), log(incident), config));
-                    } finally {
-                        if (source != null) {
-                            Reproducer.delete(source);
-                        }
-                    }
-                    // 재현되지 않은 회차가 나오면 합친 결과가 재현됨일 수 없으므로 더 돌리지 않는다.
-                    if (runs.getLast().verdict() != Reproducer.Verdict.재현됨) {
-                        break;
-                    }
-                }
-                var outcome = Reproducer.combine(runs);
+                var outcome = new Reproducer(ai, new Sandbox()::run).reproduceRepeated(
+                        () -> Reproducer.export(git.get().get("repo"), ref), f.claim(), log(incident), config);
                 log.info("재현 검증 incidentId={} 가설{} {} {}", incident.getId(), i, outcome.verdict(), outcome.reason());
                 outcomes.put(i, outcome);
             } catch (IOException | RuntimeException e) {
