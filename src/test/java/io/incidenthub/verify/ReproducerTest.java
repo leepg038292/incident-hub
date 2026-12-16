@@ -41,6 +41,8 @@ class ReproducerTest {
 
         assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.재현됨);
         assertThat(seen.get().test()).isEqualTo("gradle test --tests repro.DeadlockTest");
+        // 모델이 쓴 테스트는 네트워크가 열린 준비 단계가 끝난 뒤에 들여놓도록 경로를 알려 준다.
+        assertThat(seen.get().lateFile()).isEqualTo("src/test/java/repro/DeadlockTest.java");
     }
 
     @Test

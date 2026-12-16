@@ -95,7 +95,7 @@ public final class Reproducer {
             }
         }
         String testClass = path.substring("src/test/java/".length(), path.length() - ".java".length()).replace('/', '.');
-        Sandbox.Outcome outcome = runner.run(source, config.spec(testClass));
+        Sandbox.Outcome outcome = runner.run(source, withLate(config.spec(testClass), path));
         if (!outcome.ran()) {
             return new Result(Verdict.확인불가, "격리 환경을 쓰지 못함: " + outcome.reason());
         }
@@ -108,6 +108,11 @@ public final class Reproducer {
     }
 
     /** 주석, 문자열, import를 뺀 코드. 주석에 이름만 적어 두고 부르지 않는 테스트를 가려내려고 쓴다. */
+    private static Sandbox.Spec withLate(Sandbox.Spec s, String path) {
+        return new Sandbox.Spec(s.image(), s.prepare(), s.test(), s.dbImage(), s.dbEnv(), s.cacheMount(),
+                s.timeoutSeconds(), s.memory(), path);
+    }
+
     static String codeOnly(String source) {
         // 한 번에 훑어야 한다: 문자열 안의 "//"를 주석으로, 주석 안의 따옴표를 문자열로 잘못 읽지 않는다.
         java.util.regex.Matcher m = Pattern.compile(
@@ -236,7 +241,7 @@ public final class Reproducer {
 
     private static String input(String claim, String incidentLog, Config config, String sources) {
         String db = config.dbImage() == null || config.dbImage().isBlank() ? "DB 없음"
-                : "DB 호스트 db, 환경 변수 " + (config.dbEnv() == null ? "{}" : config.dbEnv());
+                : "DB 호스트 db, 환경 변수 이름 " + (config.dbEnv() == null ? "[]" : config.dbEnv().keySet());
         String log = incidentLog.length() > 4000 ? incidentLog.substring(0, 4000) : incidentLog;
         return "[재현할 가설]\n" + claim + "\n[테스트 환경]\n" + db + "\n[장애 로그]\n" + log
                 + (sources.isEmpty() ? "" : "\n[가설이 말한 클래스와 그것이 쓰는 클래스의 소스]\n" + sources);

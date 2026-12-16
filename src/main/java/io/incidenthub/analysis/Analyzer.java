@@ -137,16 +137,15 @@ public class Analyzer {
             var f = findings.get(entry.getKey());
             var o = entry.getValue();
             String note = switch (o.verdict()) {
-                case 재현됨 -> reproduced == 1 && entry.getKey() == 0 && f.grade() == HypothesisLoop.Grade.추정
-                        ? "재현 검증 통과: " + o.reason() + ". 같은 증상을 내는 다른 원인은 배제하지 못함. "
-                        : "재현은 됐으나 " + (reproduced > 1 ? "다른 가설도 재현돼 구분하지 못함" : "확정 조건이 아님") + ": " + o.reason() + ". ";
+                case 재현됨 -> "재현 가능(확정 근거는 아님): " + o.reason() + (reproduced > 1 ? ". 다른 가설도 재현돼 구분하지 못함" : ". 같은 증상을 내는 다른 원인은 배제하지 못함") + ". ";
                 case 재현못함 -> "재현은 못 했음(반증은 아님): " + o.reason() + ". ";
                 default -> "";
             };
             if (note.isEmpty()) {
                 continue;
             }
-            var grade = note.startsWith("재현 검증 통과") ? HypothesisLoop.Grade.확정 : f.grade();
+            // 증상이 같다는 것만으로는 원인을 가릴 수 없다(4차 시험). 확정은 수정을 적용해 증상이 사라지는 것까지 확인하는 L3가 생길 때 연다.
+            var grade = f.grade();
             findings.set(entry.getKey(), new HypothesisLoop.Finding(grade, f.claim(), f.refuteIf(), note + f.reason(), f.citations()));
             changed = true;
         }

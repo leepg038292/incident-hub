@@ -26,7 +26,11 @@ public final class Sandbox {
      * @param cacheMount 빌드 캐시를 둘 컨테이너 안 경로. 예: /root/.gradle
      */
     public record Spec(String image, String prepare, String test, String dbImage, Map<String, String> dbEnv,
-                       String cacheMount, int timeoutSeconds, String memory) {
+                       String cacheMount, int timeoutSeconds, String memory, String lateFile) {
+        public Spec(String image, String prepare, String test, String dbImage, Map<String, String> dbEnv,
+                    String cacheMount, int timeoutSeconds, String memory) {
+            this(image, prepare, test, dbImage, dbEnv, cacheMount, timeoutSeconds, memory, null);
+        }
     }
 
     /** ran이 false면 환경을 만들지 못한 것이다. 그 경우 재현 실패와 구분해 "확인 불가"로 다룬다. */
@@ -58,7 +62,18 @@ public final class Sandbox {
                 }
             }
             if (spec.prepare() != null && !spec.prepare().isBlank()) {
+                // 준비 단계는 네트워크가 열려 있으므로 모델이 쓴 테스트는 그 뒤에 들여놓는다.
+                Path late = spec.lateFile() == null ? null : workdir.resolve(spec.lateFile());
+                Path held = null;
+                if (late != null && java.nio.file.Files.exists(late)) {
+                    held = java.nio.file.Files.createTempFile("hubrepro-late", ".java");
+                    java.nio.file.Files.move(late, held, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
                 var prepared = docker(spec.timeoutSeconds(), container(workdir, spec, cache, "bridge", id + "-prepare", spec.prepare()));
+                if (held != null) {
+                    java.nio.file.Files.createDirectories(late.getParent());
+                    java.nio.file.Files.move(held, late, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
                 if (!prepared.ok()) {
                     return new Outcome(false, prepared.exit(), prepared.output(), "준비 단계 실패 (빌드나 내려받기)");
                 }
@@ -72,6 +87,8 @@ public final class Sandbox {
                 return new Outcome(false, 125, tested.output(), "컨테이너를 시작하지 못함 (이미지나 옵션 확인)");
             }
             return new Outcome(true, tested.exit(), tested.output(), "");
+        } catch (java.io.IOException e) {
+            return new Outcome(false, -1, "", "재현 테스트를 옮기지 못함: " + e.getMessage());
         } finally {
             docker(30, "rm", "-f", db, id + "-prepare", id + "-test");
             docker(30, "network", "rm", network);
