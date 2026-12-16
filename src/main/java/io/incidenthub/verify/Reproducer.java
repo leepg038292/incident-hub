@@ -58,6 +58,7 @@ public final class Reproducer {
 
     /** source는 장애 때의 코드를 풀어 놓은 폴더다. 이 폴더에 테스트 파일 하나만 더한다. */
     public Result reproduce(Path source, String claim, String incidentLog, Config config) {
+        java.util.Set<String> named = namedClasses(claim, source);
         JsonNode body;
         try {
             body = model.ask(prompt(), input(claim, incidentLog, config), SCHEMA).body();
@@ -86,6 +87,12 @@ public final class Reproducer {
         } catch (IOException e) {
             return new Result(Verdict.확인불가, "테스트 파일을 쓰지 못함: " + e.getMessage());
         }
+        for (String name : named) {
+            if (!content.contains(name)) {
+                // 서비스 코드를 거치지 않는 일반 JDBC 데드락은 어느 가설로도 재현되므로, 가설의 코드를 부르지 않은 재현은 인정하지 않는다.
+                return new Result(Verdict.재현못함, "재현 테스트가 가설이 말한 " + name + "을 부르지 않아 가설의 재현으로 인정하지 않음");
+            }
+        }
         String testClass = path.substring("src/test/java/".length(), path.length() - ".java".length()).replace('/', '.');
         Sandbox.Outcome outcome = runner.run(source, config.spec(testClass));
         if (!outcome.ran()) {
@@ -97,6 +104,28 @@ public final class Reproducer {
         boolean compileFailed = outcome.output().contains("compileTestJava") && outcome.output().contains("FAILED");
         return new Result(Verdict.재현못함, compileFailed ? "재현 테스트가 컴파일되지 않음"
                 : "격리 환경에서 장애와 같은 증상이 나지 않음 (종료 코드 " + outcome.exitCode() + ")");
+    }
+
+    /** 가설 문장에 이름이 나오고 저장소의 main 소스에 같은 이름의 파일이 있는 클래스. */
+    static java.util.Set<String> namedClasses(String claim, Path source) {
+        java.util.Set<String> found = new java.util.LinkedHashSet<>();
+        var matcher = Pattern.compile("\\b[A-Z][A-Za-z0-9]{3,}\\b").matcher(claim);
+        java.util.Set<String> candidates = new java.util.LinkedHashSet<>();
+        while (matcher.find()) {
+            candidates.add(matcher.group());
+        }
+        Path main = source.resolve("src/main/java");
+        if (candidates.isEmpty() || !Files.isDirectory(main)) {
+            return found;
+        }
+        try (Stream<Path> walk = Files.walk(main)) {
+            walk.filter(Files::isRegularFile).map(p -> p.getFileName().toString())
+                    .filter(n -> n.endsWith(".java")).map(n -> n.substring(0, n.length() - 5))
+                    .filter(candidates::contains).forEach(found::add);
+        } catch (IOException e) {
+            log.warn("main 소스를 읽지 못함 {}", e.getMessage());
+        }
+        return found;
     }
 
     /** 장애 때의 코드를 새 임시 폴더에 푼다. 쓴 뒤에는 delete로 지운다. */

@@ -94,4 +94,20 @@ class ReproducerTest {
 
         assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.재현못함);
     }
+
+    @Test
+    void 가설이_이름으로_말한_서비스_코드를_부르지_않는_재현은_인정하지_않는다() throws Exception {
+        Files.createDirectories(source.resolve("src/main/java/a"));
+        Files.writeString(source.resolve("src/main/java/a/CrewStatOutboxProcessor.java"), "class CrewStatOutboxProcessor {}");
+        Reproducer.Runner runner = (dir, spec) -> new Sandbox.Outcome(true, 1, "Error: 1213-40001: Deadlock found", "");
+
+        var generic = new Reproducer(modelWith("src/test/java/repro/A.java", "class A { /* JDBC만 씀 */ }", ""), runner)
+                .reproduce(source, "완료 트랜잭션과 CrewStatOutboxProcessor.processOne이 반대 순서로 잠근다", LOG, config);
+        var real = new Reproducer(modelWith("src/test/java/repro/B.java", "class B { void t() { new CrewStatOutboxProcessor(); } }", ""), runner)
+                .reproduce(source, "완료 트랜잭션과 CrewStatOutboxProcessor.processOne이 반대 순서로 잠근다", LOG, config);
+
+        assertThat(generic.verdict()).isEqualTo(Reproducer.Verdict.재현못함);
+        assertThat(generic.reason()).contains("CrewStatOutboxProcessor");
+        assertThat(real.verdict()).isEqualTo(Reproducer.Verdict.재현됨);
+    }
 }

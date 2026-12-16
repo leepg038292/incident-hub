@@ -89,8 +89,10 @@ public class Analyzer {
     }
 
     /**
-     * L2. 재현할 수 있는 유형의 맨 위 추정을 격리 환경에서 재현해 본다. 같은 증상이 나면 확정으로 올리고,
-     * 재현하지 못해도 등급은 그대로 두고 이유만 붙인다(재현 실패는 반증이 아니다). 환경이 없으면 아무것도 바꾸지 않는다.
+     * L2. 재현할 수 있는 유형에서 살아 있는 가설(추정, 미확정) 최대 3개를 각각 격리 환경에서 재현해 본다.
+     * 가설이 이름으로 말한 서비스 코드를 테스트가 부르지 않으면 재현으로 치지 않는다.
+     * 재현된 것이 맨 위 추정 하나뿐일 때만 확정으로 올린다. 여럿이 같은 증상을 내면 어느 쪽인지 가를 수 없으므로 등급을 바꾸지 않는다.
+     * 재현하지 못한 것은 반증이 아니라 이유만 붙인다. 환경이 없으면 아무것도 바꾸지 않는다.
      */
     private HypothesisLoop.Result reproduce(Model ai, Incident incident, HypothesisLoop.Result result) {
         var settings = connectors.active(incident.getService(), "repro");
@@ -99,44 +101,57 @@ public class Analyzer {
                 || !REPRODUCIBLE.contains(result.type())) {
             return result;
         }
-        var top = result.findings().getFirst();
-        if (top.grade() != HypothesisLoop.Grade.추정) {
-            return result;
-        }
-        Path source = null;
-        try {
-            String ref = Optional.ofNullable(git.get().get("ref")).filter(r -> !r.isBlank()).orElse("HEAD");
-            source = Reproducer.export(git.get().get("repo"), ref);
-            var s = settings.get();
-            var config = new Reproducer.Config(s.get("image"), s.get("prepare"), s.get("test"), s.get("db-image"),
-                    s.bind("db-env", Bindable.mapOf(String.class, String.class)).orElse(Map.of()), s.get("cache-mount"),
-                    s.get("timeout-seconds").isBlank() ? 600 : Integer.parseInt(s.get("timeout-seconds")),
-                    s.get("memory").isBlank() ? "2g" : s.get("memory"));
-            var outcome = new Reproducer(ai, new Sandbox()::run).reproduce(source, top.claim(), log(incident), config);
-            log.info("재현 검증 incidentId={} {} {}", incident.getId(), outcome.verdict(), outcome.reason());
-            var findings = new ArrayList<>(result.findings());
-            switch (outcome.verdict()) {
-                case 재현됨 -> findings.set(0, new HypothesisLoop.Finding(HypothesisLoop.Grade.확정, top.claim(), top.refuteIf(),
-                        "재현 검증 통과: " + outcome.reason() + ". 같은 증상을 내는 다른 원인은 배제하지 못함. " + top.reason(), top.citations()));
-                case 재현못함 -> findings.set(0, new HypothesisLoop.Finding(top.grade(), top.claim(), top.refuteIf(),
-                        "재현은 못 했음(반증은 아님): " + outcome.reason() + ". " + top.reason(), top.citations()));
-                default -> {
-                    return result;
+        var s = settings.get();
+        var config = new Reproducer.Config(s.get("image"), s.get("prepare"), s.get("test"), s.get("db-image"),
+                s.bind("db-env", Bindable.mapOf(String.class, String.class)).orElse(Map.of()), s.get("cache-mount"),
+                s.get("timeout-seconds").isBlank() ? 600 : Integer.parseInt(s.get("timeout-seconds")),
+                s.get("memory").isBlank() ? "2g" : s.get("memory"));
+        String ref = Optional.ofNullable(git.get().get("ref")).filter(r -> !r.isBlank()).orElse("HEAD");
+        var findings = new ArrayList<>(result.findings());
+        var outcomes = new java.util.HashMap<Integer, Reproducer.Result>();
+        for (int i = 0; i < findings.size() && outcomes.size() < 3; i++) {
+            var f = findings.get(i);
+            if (f.grade() != HypothesisLoop.Grade.추정 && f.grade() != HypothesisLoop.Grade.미확정) {
+                continue;
+            }
+            Path source = null;
+            try {
+                source = Reproducer.export(git.get().get("repo"), ref);
+                var outcome = new Reproducer(ai, new Sandbox()::run).reproduce(source, f.claim(), log(incident), config);
+                log.info("재현 검증 incidentId={} 가설{} {} {}", incident.getId(), i, outcome.verdict(), outcome.reason());
+                outcomes.put(i, outcome);
+            } catch (IOException | RuntimeException e) {
+                log.warn("재현 검증을 하지 못함 incidentId={} {}", incident.getId(), e.getMessage());
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return result;
+            } finally {
+                if (source != null) {
+                    Reproducer.delete(source);
                 }
             }
-            return new HypothesisLoop.Result(findings, result.rounds(), result.calls(), result.inputTokens(),
-                    result.outputTokens(), result.type());
-        } catch (IOException | RuntimeException e) {
-            log.warn("재현 검증을 하지 못함 incidentId={} {}", incident.getId(), e.getMessage());
-            return result;
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return result;
-        } finally {
-            if (source != null) {
-                Reproducer.delete(source);
-            }
         }
+        long reproduced = outcomes.values().stream().filter(o -> o.verdict() == Reproducer.Verdict.재현됨).count();
+        boolean changed = false;
+        for (var entry : outcomes.entrySet()) {
+            var f = findings.get(entry.getKey());
+            var o = entry.getValue();
+            String note = switch (o.verdict()) {
+                case 재현됨 -> reproduced == 1 && entry.getKey() == 0 && f.grade() == HypothesisLoop.Grade.추정
+                        ? "재현 검증 통과: " + o.reason() + ". 같은 증상을 내는 다른 원인은 배제하지 못함. "
+                        : "재현은 됐으나 " + (reproduced > 1 ? "다른 가설도 재현돼 구분하지 못함" : "확정 조건이 아님") + ": " + o.reason() + ". ";
+                case 재현못함 -> "재현은 못 했음(반증은 아님): " + o.reason() + ". ";
+                default -> "";
+            };
+            if (note.isEmpty()) {
+                continue;
+            }
+            var grade = note.startsWith("재현 검증 통과") ? HypothesisLoop.Grade.확정 : f.grade();
+            findings.set(entry.getKey(), new HypothesisLoop.Finding(grade, f.claim(), f.refuteIf(), note + f.reason(), f.citations()));
+            changed = true;
+        }
+        return changed ? new HypothesisLoop.Result(findings, result.rounds(), result.calls(), result.inputTokens(),
+                result.outputTokens(), result.type()) : result;
     }
 
     private static final java.util.Set<String> REPRODUCIBLE = java.util.Set.of(
