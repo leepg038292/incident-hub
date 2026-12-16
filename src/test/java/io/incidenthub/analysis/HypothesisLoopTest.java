@@ -97,7 +97,7 @@ class HypothesisLoopTest {
         String lock = "트랜잭션 1이 crews PRIMARY 잠금을 기다림";
         var plan = """
                 {"incident_type":"DB잠금_데드락","hypotheses":[
-                 {"claim":"반대 순서 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"db"}]},
+                 {"claim":"반대 순서로 crews 행 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"db"}]},
                  {"claim":"권한 문제","refute_if":"-","queries":[{"tool":"logs","arg":"denied"}]}]}""";
         for (boolean fresh : new boolean[]{true, false}) {
             Evidence evidence = Evidence.of(repo.toString(), "HEAD", null, null,
@@ -135,7 +135,7 @@ class HypothesisLoopTest {
         String lock = "트랜잭션 1이 crews PRIMARY 잠금을 기다림";
         var plan = """
                 {"incident_type":"DB잠금_데드락","hypotheses":[
-                 {"claim":"반대 순서 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"%1$s"}]},
+                 {"claim":"반대 순서로 crews 행 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"%1$s"}]},
                  {"claim":"권한 문제","refute_if":"-","queries":[{"tool":"logs","arg":"denied"}]}]}""";
         for (String source : new String[]{"db", "metric"}) {
             Evidence evidence = Evidence.of(repo.toString(), "HEAD", null, null,
@@ -161,6 +161,37 @@ class HypothesisLoopTest {
 
             assertThat(result.findings().getFirst().grade()).isEqualTo(source.equals("db") ? Grade.확정 : Grade.추정);
         }
+    }
+
+    @Test
+    void 가설과_상관없는_DB_상태는_원인을_직접_보였다고_보지_않는다() {
+        String unrelated = "트랜잭션 7이 orders PRIMARY 잠금을 기다림";
+        var plan = """
+                {"incident_type":"DB잠금_데드락","hypotheses":[
+                 {"claim":"반대 순서로 crews 행 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"db"}]},
+                 {"claim":"권한 문제","refute_if":"-","queries":[{"tool":"logs","arg":"denied"}]}]}""";
+        Evidence evidence = Evidence.of(repo.toString(), "HEAD", null, null,
+                        "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null, true, true)
+                .with(java.util.Map.of("db", unrelated + "\n"))
+                .recheckWith(name -> unrelated + "\n");
+        Model model = (system, input, schema) -> {
+            String body;
+            if (!input.contains("[가설]")) {
+                body = plan;
+            } else if (input.contains("[가설]\n반대")) {
+                body = """
+                        {"verdict":"SUPPORTED","reason":"순환","next_queries":[],"citations":[
+                         {"source":"db","path":"","line":0,"quote":"%s"}]}""".formatted(unrelated);
+            } else {
+                body = """
+                        {"verdict":"REFUTED","reason":"권한 오류 없음","next_queries":[],"citations":%s}""".formatted(refutation);
+            }
+            return new Model.Reply(json.readTree(body), 1, 1);
+        };
+
+        var result = new HypothesisLoop(model, 12).analyze("Deadlock found", evidence);
+
+        assertThat(result.findings().getFirst().grade()).isEqualTo(Grade.추정);
     }
 
     private Evidence evidence() {

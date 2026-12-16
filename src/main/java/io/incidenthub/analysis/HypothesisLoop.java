@@ -290,7 +290,8 @@ public final class HypothesisLoop {
                     boolean seenNow = h.citations().stream().anyMatch(evidence::confirmedNow);
                     // 스레드 덤프나 DB 상태가 원인 자체를 직접 보여주면 코드 설명이 없어도 된다. 지표나 로그는 증상일 뿐이라 코드나 변경 내역이 필요하다.
                     boolean explained = !evidence.hasRepository() || h.citations().stream()
-                            .anyMatch(c -> !evidence.observed(c) || c.source().equals("thread") || c.source().equals("db"));
+                            .anyMatch(c -> !evidence.observed(c)
+                                    || (c.source().equals("thread") || c.source().equals("db")) && evidence.confirmedNow(c) && linked(c, h.claim()));
                     grade = alone && seenNow && explained ? Grade.확정 : Grade.추정;
                     if (alone && !(seenNow && explained)) {
                         reason = (seenNow ? "코드나 변경 내역의 설명이 없어 추정으로 둠: " : "지금 다시 읽어 확인하지 못해 추정으로 둠: ") + reason;
@@ -300,6 +301,27 @@ public final class HypothesisLoop {
             List<Citation> citations = grade == Grade.미확정 ? List.of() : h.citations();
             return new Finding(grade, h.claim(), h.refuteIf(), reason, citations);
         }).sorted((a, b) -> Integer.compare(order(a.grade()), order(b.grade()))).toList();
+    }
+
+    private static final java.util.Set<String> GENERIC = java.util.Set.of("select", "update", "insert", "delete", "from", "where",
+            "blocked", "waiting", "runnable", "thread", "state", "lock", "locks", "transaction", "query", "java", "lang", "sleep");
+
+    /** 인용이 가설과 같은 대상(클래스, 메서드, 테이블 이름 등)을 말하는가. 아무 DB 상태나 스레드 덤프가 있다고 원인을 직접 보였다고 보지 않는다. */
+    static boolean linked(Citation citation, String claim) {
+        java.util.Set<String> claimWords = words(claim);
+        return words(citation.quote()).stream().anyMatch(claimWords::contains);
+    }
+
+    private static java.util.Set<String> words(String text) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        var m = java.util.regex.Pattern.compile("[A-Za-z_][A-Za-z0-9_]{4,}").matcher(text);
+        while (m.find()) {
+            String w = m.group().toLowerCase();
+            if (!GENERIC.contains(w)) {
+                out.add(w);
+            }
+        }
+        return out;
     }
 
     private static boolean backed(Hypothesis h, Evidence evidence) {
