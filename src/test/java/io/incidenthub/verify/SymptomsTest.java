@@ -37,4 +37,11 @@ class SymptomsTest {
     void 비교할_것이_없으면_같다고_하지_않는다() {
         assertThat(Symptoms.matches("응답이 느림", "응답이 느림")).isFalse();
     }
+
+    @Test
+    void errorCode_errno_같은_붙여_쓴_표기도_오류_번호로_읽는다() {
+        assertThat(Symptoms.matches("SQL Error: 1213, SQLState: 40001", "java.sql.SQLException errorCode=1213")).isTrue();
+        assertThat(Symptoms.matches("Error: 1213-40001: Deadlock found", "vendorCode: 1213")).isTrue();
+        assertThat(Symptoms.matches("Error: 1213-40001: Deadlock found", "errorCode=1205")).isFalse();
+    }
 }

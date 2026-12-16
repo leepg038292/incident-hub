@@ -13,7 +13,7 @@ public final class Symptoms {
 
     private static final Pattern EXCEPTION = Pattern.compile("\\b((?:[a-z][\\w]*\\.)*[A-Z]\\w*(?:Exception|Error))\\b");
     /** 1213 같은 벤더 오류 번호. "error code 1213", "ERROR 1213" 꼴을 읽는다. SQLSTATE는 같은 오류에 여러 번호가 겹쳐 비교하지 않는다. */
-    private static final Pattern CODE = Pattern.compile("(?i)(?:error(?: code)?|errno|vendor code)[: =]*\\(?(\\d{4,5})\\b");
+    private static final Pattern CODE = Pattern.compile("(?i)(?:error[ _-]?code|error|errno|vendor[ _-]?code)[: =]*\\(?(\\d{4,5})\\b");
     private static final Pattern DEADLOCK = Pattern.compile("(?i)deadlock found");
     /** 어디서나 나오는 이름은 증상이 같다는 증거가 못 된다. */
     private static final Set<String> GENERIC = Set.of("Exception", "RuntimeException", "Error", "Throwable",
