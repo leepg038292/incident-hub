@@ -110,4 +110,14 @@ class ReproducerTest {
         assertThat(generic.reason()).contains("CrewStatOutboxProcessor");
         assertThat(real.verdict()).isEqualTo(Reproducer.Verdict.재현됨);
     }
+
+    @Test
+    void 주석에_이름만_적은_테스트는_그_코드를_부른_것으로_치지_않는다() {
+        String commented = "class T { /* CrewStatOutboxProcessor.processOne 가설 */ // new CrewStatOutboxProcessor()\n"
+                + "String s = \"CrewStatOutboxProcessor.processOne\"; Class<?> c = CrewStatOutboxProcessor.class; }";
+        assertThat(Reproducer.uses(Reproducer.codeOnly(commented), "CrewStatOutboxProcessor")).isFalse();
+        assertThat(Reproducer.uses("var p = new CrewStatOutboxProcessor(repo);", "CrewStatOutboxProcessor")).isTrue();
+        assertThat(Reproducer.uses("CrewStatOutboxProcessor.processOne(1L);", "CrewStatOutboxProcessor")).isTrue();
+        assertThat(Reproducer.uses("@Autowired CrewStatOutboxProcessor processor;", "CrewStatOutboxProcessor")).isTrue();
+    }
 }

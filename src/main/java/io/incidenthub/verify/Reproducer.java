@@ -87,8 +87,9 @@ public final class Reproducer {
         } catch (IOException e) {
             return new Result(Verdict.확인불가, "테스트 파일을 쓰지 못함: " + e.getMessage());
         }
+        String code = codeOnly(content);
         for (String name : named) {
-            if (!content.contains(name)) {
+            if (!uses(code, name)) {
                 // 서비스 코드를 거치지 않는 일반 JDBC 데드락은 어느 가설로도 재현되므로, 가설의 코드를 부르지 않은 재현은 인정하지 않는다.
                 return new Result(Verdict.재현못함, "재현 테스트가 가설이 말한 " + name + "을 부르지 않아 가설의 재현으로 인정하지 않음");
             }
@@ -104,6 +105,20 @@ public final class Reproducer {
         boolean compileFailed = outcome.output().contains("compileTestJava") && outcome.output().contains("FAILED");
         return new Result(Verdict.재현못함, compileFailed ? "재현 테스트가 컴파일되지 않음"
                 : "격리 환경에서 장애와 같은 증상이 나지 않음 (종료 코드 " + outcome.exitCode() + ")");
+    }
+
+    /** 주석, 문자열, import를 뺀 코드. 주석에 이름만 적어 두고 부르지 않는 테스트를 가려내려고 쓴다. */
+    static String codeOnly(String source) {
+        return source.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ")
+                .replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"").replaceAll("(?m)^\\s*(?:import|package)\\s[^;]*;", " ");
+    }
+
+    /** 코드에서 그 클래스를 만들거나(new), 정적으로 부르거나, 변수로 받아 쓰는지. X.class만 적은 것은 부른 것이 아니다. */
+    static boolean uses(String code, String name) {
+        String n = Pattern.quote(name);
+        return Pattern.compile("\\bnew\\s+" + n + "\\s*[(<]").matcher(code).find()
+                || Pattern.compile("\\b" + n + "\\s*\\.\\s*(?!class\\b)\\w+").matcher(code).find()
+                || Pattern.compile("\\b" + n + "\\s+\\w+\\s*[;=,)]").matcher(code).find();
     }
 
     /** 가설 문장에 이름이 나오고 저장소의 main 소스에 같은 이름의 파일이 있는 클래스. */
