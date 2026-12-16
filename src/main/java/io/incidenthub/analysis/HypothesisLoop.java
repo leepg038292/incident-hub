@@ -288,7 +288,9 @@ public final class HypothesisLoop {
                     boolean alone = supported == 1 && refuted == hypotheses.size() - 1 && !(onlyLog && !evidence.hasTraceId());
                     // 확정은 가설이 맞다면 지금도 보여야 할 것을 다시 읽어 확인한 뒤에만 붙인다. 인용이 있다는 것만으로는 부족하다.
                     boolean seenNow = h.citations().stream().anyMatch(evidence::confirmedNow);
-                    boolean explained = !evidence.hasRepository() || h.citations().stream().anyMatch(c -> !evidence.observed(c));
+                    // 스레드 덤프나 DB 상태가 원인 자체를 직접 보여주면 코드 설명이 없어도 된다. 지표나 로그는 증상일 뿐이라 코드나 변경 내역이 필요하다.
+                    boolean explained = !evidence.hasRepository() || h.citations().stream()
+                            .anyMatch(c -> !evidence.observed(c) || c.source().equals("thread") || c.source().equals("db"));
                     grade = alone && seenNow && explained ? Grade.확정 : Grade.추정;
                     if (alone && !(seenNow && explained)) {
                         reason = (seenNow ? "코드나 변경 내역의 설명이 없어 추정으로 둠: " : "지금 다시 읽어 확인하지 못해 추정으로 둠: ") + reason;

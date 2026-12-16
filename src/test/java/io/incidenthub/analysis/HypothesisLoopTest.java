@@ -130,6 +130,39 @@ class HypothesisLoopTest {
         }
     }
 
+    @Test
+    void 확정에_코드_설명은_스레드나_DB가_원인을_직접_보일_때만_생략한다() {
+        String lock = "트랜잭션 1이 crews PRIMARY 잠금을 기다림";
+        var plan = """
+                {"incident_type":"DB잠금_데드락","hypotheses":[
+                 {"claim":"반대 순서 잠금","refute_if":"-","queries":[{"tool":"recheck","arg":"%1$s"}]},
+                 {"claim":"권한 문제","refute_if":"-","queries":[{"tool":"logs","arg":"denied"}]}]}""";
+        for (String source : new String[]{"db", "metric"}) {
+            Evidence evidence = Evidence.of(repo.toString(), "HEAD", null, null,
+                            "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null, true, true)
+                    .with(java.util.Map.of(source, lock + "\n"))
+                    .recheckWith(name -> lock + "\n");
+            Model model = (system, input, schema) -> {
+                String body;
+                if (!input.contains("[가설]")) {
+                    body = plan.formatted(source);
+                } else if (input.contains("[가설]\n반대")) {
+                    body = """
+                            {"verdict":"SUPPORTED","reason":"순환","next_queries":[],"citations":[
+                             {"source":"%s","path":"","line":0,"quote":"%s"}]}""".formatted(source, lock);
+                } else {
+                    body = """
+                            {"verdict":"REFUTED","reason":"권한 오류 없음","next_queries":[],"citations":%s}""".formatted(refutation);
+                }
+                return new Model.Reply(json.readTree(body), 1, 1);
+            };
+
+            var result = new HypothesisLoop(model, 12).analyze("Deadlock found", evidence);
+
+            assertThat(result.findings().getFirst().grade()).isEqualTo(source.equals("db") ? Grade.확정 : Grade.추정);
+        }
+    }
+
     private Evidence evidence() {
         return Evidence.of(repo.toString(), "HEAD", null, null, "ArithmeticException\n  at a.Stat.avg(Stat.java:3)", null, true, true);
     }
