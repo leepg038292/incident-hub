@@ -1,0 +1,97 @@
+package io.incidenthub.verify;
+
+import io.incidenthub.ai.Model;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ReproducerTest {
+
+    private static final String LOG = "SQL Error: 1213, SQLState: 40001\nDeadlock found when trying to get lock";
+    private final JsonMapper json = JsonMapper.builder().build();
+    private final Reproducer.Config config = new Reproducer.Config("gradle:8-jdk21", "", "gradle test --tests {class}",
+            "mariadb:11", Map.of("MARIADB_ROOT_PASSWORD", "x"), "/root/.gradle", 60, "1g");
+
+    @TempDir
+    Path source;
+
+    private Model modelWith(String path, String content, String cannot) {
+        return (system, input, schema) -> new Model.Reply(json.valueToTree(Map.of("path", path, "content", content,
+                "cannot_reproduce", cannot)), 1, 1);
+    }
+
+    @Test
+    void 같은_증상이_나면_재현됨이고_테스트는_쓴_파일_하나만_더한다() throws Exception {
+        var seen = new AtomicReference<Sandbox.Spec>();
+        Reproducer.Runner runner = (dir, spec) -> {
+            seen.set(spec);
+            assertThat(dir.resolve("src/test/java/repro/DeadlockTest.java")).exists();
+            return new Sandbox.Outcome(true, 1, "Error: 1213-40001: Deadlock found when trying to get lock", "");
+        };
+
+        var result = new Reproducer(modelWith("src/test/java/repro/DeadlockTest.java", "class DeadlockTest {}", ""), runner)
+                .reproduce(source, "반대 순서 잠금", LOG, config);
+
+        assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.재현됨);
+        assertThat(seen.get().test()).isEqualTo("gradle test --tests repro.DeadlockTest");
+    }
+
+    @Test
+    void 증상이_다르면_재현못함이고_반증이라고_하지_않는다() {
+        Reproducer.Runner runner = (dir, spec) -> new Sandbox.Outcome(true, 0, "BUILD SUCCESSFUL", "");
+
+        var result = new Reproducer(modelWith("src/test/java/repro/A.java", "class A {}", ""), runner)
+                .reproduce(source, "가설", LOG, config);
+
+        assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.재현못함);
+    }
+
+    @Test
+    void 격리_환경을_못_만들면_재현_실패가_아니라_확인불가다() {
+        Reproducer.Runner runner = (dir, spec) -> new Sandbox.Outcome(false, -1, "", "Docker가 꺼져 있음");
+
+        var result = new Reproducer(modelWith("src/test/java/repro/A.java", "class A {}", ""), runner)
+                .reproduce(source, "가설", LOG, config);
+
+        assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.확인불가);
+    }
+
+    @Test
+    void 허용되지_않는_경로의_테스트는_쓰지도_돌리지도_않는다() {
+        Reproducer.Runner runner = (dir, spec) -> {
+            throw new AssertionError("돌리면 안 됨");
+        };
+        for (String path : new String[]{"../evil/A.java", "src/main/java/A.java", "/etc/passwd", "src/test/java/../../A.java"}) {
+            var result = new Reproducer(modelWith(path, "class A {}", ""), runner).reproduce(source, "가설", LOG, config);
+            assertThat(result.verdict()).as(path).isEqualTo(Reproducer.Verdict.확인불가);
+        }
+        assertThat(source.toFile().list()).isEmpty();
+    }
+
+    @Test
+    void 모델이_재현할_수_없다고_하면_재현못함이고_이유를_남긴다() {
+        var result = new Reproducer(modelWith("", "", "외부 서비스가 필요함"), (d, s) -> {
+            throw new AssertionError();
+        }).reproduce(source, "가설", LOG, config);
+
+        assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.재현못함);
+        assertThat(result.reason()).contains("외부 서비스가 필요함");
+    }
+
+    @Test
+    void 장애에_비교할_증상이_없으면_재현됨으로_보지_않는다() {
+        Reproducer.Runner runner = (dir, spec) -> new Sandbox.Outcome(true, 1, "Error: 1213 Deadlock found", "");
+
+        var result = new Reproducer(modelWith("src/test/java/repro/A.java", "class A {}", ""), runner)
+                .reproduce(source, "가설", "응답이 느림", config);
+
+        assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.재현못함);
+    }
+}

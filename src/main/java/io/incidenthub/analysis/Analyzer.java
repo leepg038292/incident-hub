@@ -12,7 +12,15 @@ import org.springframework.stereotype.Component;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import io.incidenthub.verify.Reproducer;
+import io.incidenthub.verify.Sandbox;
+import org.springframework.boot.context.properties.bind.Bindable;
+
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Optional;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -61,6 +69,7 @@ public class Analyzer {
         incidents.saveConclusion(incident.getId(), "분석 중…", null);
         try {
             var result = new HypothesisLoop(ai, properties.ai().maxCalls()).analyze(log(incident), evidence(incident));
+            result = reproduce(ai, incident, result);
             run.rounds = result.rounds();
             run.calls = result.calls();
             run.inputTokens = result.inputTokens();
@@ -78,6 +87,60 @@ public class Analyzer {
                 java.time.Duration.between(run.startedAt, run.finishedAt).toSeconds());
         runs.save(run);
     }
+
+    /**
+     * L2. 재현할 수 있는 유형의 맨 위 추정을 격리 환경에서 재현해 본다. 같은 증상이 나면 확정으로 올리고,
+     * 재현하지 못해도 등급은 그대로 두고 이유만 붙인다(재현 실패는 반증이 아니다). 환경이 없으면 아무것도 바꾸지 않는다.
+     */
+    private HypothesisLoop.Result reproduce(Model ai, Incident incident, HypothesisLoop.Result result) {
+        var settings = connectors.active(incident.getService(), "repro");
+        var git = connectors.active(incident.getService(), "git");
+        if (settings.isEmpty() || git.isEmpty() || result.findings().isEmpty()
+                || !REPRODUCIBLE.contains(result.type())) {
+            return result;
+        }
+        var top = result.findings().getFirst();
+        if (top.grade() != HypothesisLoop.Grade.추정) {
+            return result;
+        }
+        Path source = null;
+        try {
+            String ref = Optional.ofNullable(git.get().get("ref")).filter(r -> !r.isBlank()).orElse("HEAD");
+            source = Reproducer.export(git.get().get("repo"), ref);
+            var s = settings.get();
+            var config = new Reproducer.Config(s.get("image"), s.get("prepare"), s.get("test"), s.get("db-image"),
+                    s.bind("db-env", Bindable.mapOf(String.class, String.class)).orElse(Map.of()), s.get("cache-mount"),
+                    s.get("timeout-seconds").isBlank() ? 600 : Integer.parseInt(s.get("timeout-seconds")),
+                    s.get("memory").isBlank() ? "2g" : s.get("memory"));
+            var outcome = new Reproducer(ai, new Sandbox()::run).reproduce(source, top.claim(), log(incident), config);
+            log.info("재현 검증 incidentId={} {} {}", incident.getId(), outcome.verdict(), outcome.reason());
+            var findings = new ArrayList<>(result.findings());
+            switch (outcome.verdict()) {
+                case 재현됨 -> findings.set(0, new HypothesisLoop.Finding(HypothesisLoop.Grade.확정, top.claim(), top.refuteIf(),
+                        "재현 검증 통과: " + outcome.reason() + ". 같은 증상을 내는 다른 원인은 배제하지 못함. " + top.reason(), top.citations()));
+                case 재현못함 -> findings.set(0, new HypothesisLoop.Finding(top.grade(), top.claim(), top.refuteIf(),
+                        "재현은 못 했음(반증은 아님): " + outcome.reason() + ". " + top.reason(), top.citations()));
+                default -> {
+                    return result;
+                }
+            }
+            return new HypothesisLoop.Result(findings, result.rounds(), result.calls(), result.inputTokens(),
+                    result.outputTokens(), result.type());
+        } catch (IOException | RuntimeException e) {
+            log.warn("재현 검증을 하지 못함 incidentId={} {}", incident.getId(), e.getMessage());
+            return result;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return result;
+        } finally {
+            if (source != null) {
+                Reproducer.delete(source);
+            }
+        }
+    }
+
+    private static final java.util.Set<String> REPRODUCIBLE = java.util.Set.of(
+            "DB잠금_데드락", "코드_예외", "캐시_데이터불일치", "느린쿼리_N+1");
 
     private static String log(Incident incident) {
         return incident.getDetail() + (incident.getTrace() == null ? "" : "\n\n" + incident.getTrace());
