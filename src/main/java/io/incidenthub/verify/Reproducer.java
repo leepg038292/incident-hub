@@ -32,6 +32,8 @@ public final class Reproducer {
 
     public enum Verdict { 재현됨, 재현못함, 확인불가 }
 
+    private static final Pattern DATA_CARRIER = Pattern.compile("(Dto|DTO|Response|Request|Entity|Exception|Event|Command|Enum|Type|Status|Role)$");
+
     static final String COMPILE_FAILED = "재현 테스트가 컴파일되지 않음";
 
     /** 장애 때의 코드를 새 폴더에 풀어 주는 것. 시도마다 새로 받는다(이전 시도의 빌드 결과가 남지 않게). */
@@ -141,11 +143,21 @@ public final class Reproducer {
             return new Result(Verdict.확인불가, "테스트 파일을 쓰지 못함: " + e.getMessage());
         }
         String code = codeOnly(content);
+        // 데이터를 담는 클래스(DTO 등)는 로직이 없으니 직접 부르지 않아도 된다. 로직이 있는 클래스만 불렀는지 본다.
+        java.util.Set<String> required = new java.util.LinkedHashSet<>();
         for (String name : named) {
+            if (!DATA_CARRIER.matcher(name).find()) {
+                required.add(name);
+            }
+        }
+        for (String name : required) {
             if (!uses(code, name)) {
                 // 서비스 코드를 거치지 않는 일반 JDBC 데드락은 어느 가설로도 재현되므로, 가설의 코드를 부르지 않은 재현은 인정하지 않는다.
                 return new Result(Verdict.재현못함, "재현 테스트가 가설이 말한 " + name + "을 부르지 않아 가설의 재현으로 인정하지 않음");
             }
+        }
+        if (required.isEmpty() && !usesAnyMainClass(code, source)) {
+            return new Result(Verdict.재현못함, "재현 테스트가 저장소의 서비스 코드를 하나도 부르지 않아 가설의 재현으로 인정하지 않음");
         }
         String printed = printsSymptom(content, incidentLog);
         if (printed != null) {
@@ -243,6 +255,21 @@ public final class Reproducer {
             }
         }
         return out.toString();
+    }
+
+    /** 테스트가 저장소 main 소스의 클래스를 적어도 하나는 만들거나 부르는가. */
+    static boolean usesAnyMainClass(String code, Path source) {
+        Path main = source.resolve("src/main/java");
+        if (!Files.isDirectory(main)) {
+            return true;
+        }
+        try (Stream<Path> walk = Files.walk(main)) {
+            return walk.filter(Files::isRegularFile).map(p -> p.getFileName().toString()).filter(n -> n.endsWith(".java"))
+                    .map(n -> n.substring(0, n.length() - 5)).filter(n -> !DATA_CARRIER.matcher(n).find())
+                    .anyMatch(n -> uses(code, n));
+        } catch (IOException e) {
+            return true;
+        }
     }
 
     private static Sandbox.Spec withLate(Sandbox.Spec s, String path) {

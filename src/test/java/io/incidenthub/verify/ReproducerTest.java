@@ -200,4 +200,20 @@ class ReproducerTest {
                 .reproduceRepeated(() -> java.nio.file.Files.createTempDirectory("t"), "가설", LOG, cfg);
         assertThat(result.verdict()).isEqualTo(Reproducer.Verdict.확인불가);
     }
+
+    @Test
+    void 가설에_나온_DTO를_직접_부르지_않아도_서비스를_거치면_인정한다() throws Exception {
+        java.nio.file.Files.createDirectories(source.resolve("src/main/java/a"));
+        java.nio.file.Files.writeString(source.resolve("src/main/java/a/StatsService.java"), "class StatsService {}");
+        java.nio.file.Files.writeString(source.resolve("src/main/java/a/StatsResponse.java"), "class StatsResponse {}");
+        Reproducer.Runner runner = (dir, spec) -> new Sandbox.Outcome(true, 1, "java.lang.ClassCastException: x", "");
+        String test = "class T { void t() { StatsService s = new StatsService(); Object o = s; } }";
+        var ok = new Reproducer(modelWith("src/test/java/repro/T.java", test, ""), runner)
+                .reproduce(source, "StatsResponse가 캐시에 섞인다", "java.lang.ClassCastException: x", config);
+        assertThat(ok.verdict()).isEqualTo(Reproducer.Verdict.재현됨);
+        // 서비스 코드를 하나도 안 부르면 DTO만 말한 가설이라도 인정하지 않는다
+        var no = new Reproducer(modelWith("src/test/java/repro/T.java", "class T { void t() { new Object(); } }", ""), runner)
+                .reproduce(source, "StatsResponse가 캐시에 섞인다", "java.lang.ClassCastException: x", config);
+        assertThat(no.verdict()).isEqualTo(Reproducer.Verdict.재현못함);
+    }
 }
