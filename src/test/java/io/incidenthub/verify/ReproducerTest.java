@@ -120,4 +120,17 @@ class ReproducerTest {
         assertThat(Reproducer.uses("CrewStatOutboxProcessor.processOne(1L);", "CrewStatOutboxProcessor")).isTrue();
         assertThat(Reproducer.uses("@Autowired CrewStatOutboxProcessor processor;", "CrewStatOutboxProcessor")).isTrue();
     }
+
+    @Test
+    void 가설이_말한_클래스와_그것이_import하는_같은_저장소_클래스의_소스를_모델에_준다() throws Exception {
+        Files.createDirectories(source.resolve("src/main/java/a/b"));
+        Files.writeString(source.resolve("src/main/java/a/CrewStatOutboxProcessor.java"),
+                "package a;\nimport a.b.CrewRepository;\nimport java.util.List;\nclass CrewStatOutboxProcessor { }");
+        Files.writeString(source.resolve("src/main/java/a/b/CrewRepository.java"), "package a.b;\ninterface CrewRepository { }");
+        Files.writeString(source.resolve("src/main/java/a/Other.java"), "package a;\nclass Other { }");
+
+        String text = Reproducer.relatedSources(source, java.util.Set.of("CrewStatOutboxProcessor"));
+
+        assertThat(text).contains("[소스 a.CrewStatOutboxProcessor]", "[소스 a.b.CrewRepository]").doesNotContain("Other");
+    }
 }

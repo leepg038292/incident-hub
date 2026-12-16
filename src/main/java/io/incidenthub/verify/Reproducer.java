@@ -61,7 +61,7 @@ public final class Reproducer {
         java.util.Set<String> named = namedClasses(claim, source);
         JsonNode body;
         try {
-            body = model.ask(prompt(), input(claim, incidentLog, config), SCHEMA).body();
+            body = model.ask(prompt(), input(claim, incidentLog, config, relatedSources(source, named)), SCHEMA).body();
         } catch (RuntimeException e) {
             return new Result(Verdict.확인불가, "재현 테스트를 쓰지 못함: " + e.getMessage());
         }
@@ -179,11 +179,59 @@ public final class Reproducer {
         }
     }
 
-    private static String input(String claim, String incidentLog, Config config) {
+    /** 가설이 말한 클래스와, 그것이 import하는 같은 저장소의 클래스의 소스. 모델이 실제 클래스를 부르는 테스트를 쓰려면 시그니처가 필요하다. */
+    static String relatedSources(Path source, java.util.Set<String> named) {
+        Path main = source.resolve("src/main/java");
+        if (named.isEmpty() || !Files.isDirectory(main)) {
+            return "";
+        }
+        java.util.Map<String, Path> all = new java.util.LinkedHashMap<>();
+        try (Stream<Path> walk = Files.walk(main)) {
+            walk.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".java"))
+                    .forEach(p -> all.put(main.relativize(p).toString().replace('/', '.').replaceAll("\\.java$", ""), p));
+        } catch (IOException e) {
+            return "";
+        }
+        java.util.Set<String> chosen = new java.util.LinkedHashSet<>();
+        all.forEach((fqn, p) -> {
+            if (named.contains(fqn.substring(fqn.lastIndexOf('.') + 1))) {
+                chosen.add(fqn);
+            }
+        });
+        for (String fqn : java.util.List.copyOf(chosen)) {
+            try {
+                var imports = Pattern.compile("(?m)^import\\s+([\\w.]+);").matcher(Files.readString(all.get(fqn)));
+                while (imports.find()) {
+                    if (all.containsKey(imports.group(1))) {
+                        chosen.add(imports.group(1));
+                    }
+                }
+            } catch (IOException e) {
+                // 읽지 못한 파일은 건너뛴다
+            }
+        }
+        StringBuilder out = new StringBuilder();
+        for (String fqn : chosen) {
+            try {
+                String text = Files.readString(all.get(fqn));
+                String block = "[소스 " + fqn + "]\n" + (text.length() > 8000 ? text.substring(0, 8000) : text) + "\n";
+                if (out.length() + block.length() > 40000) {
+                    break;
+                }
+                out.append(block);
+            } catch (IOException e) {
+                // 읽지 못한 파일은 건너뛴다
+            }
+        }
+        return out.toString();
+    }
+
+    private static String input(String claim, String incidentLog, Config config, String sources) {
         String db = config.dbImage() == null || config.dbImage().isBlank() ? "DB 없음"
                 : "DB 호스트 db, 환경 변수 " + (config.dbEnv() == null ? "{}" : config.dbEnv());
         String log = incidentLog.length() > 4000 ? incidentLog.substring(0, 4000) : incidentLog;
-        return "[재현할 가설]\n" + claim + "\n[테스트 환경]\n" + db + "\n[장애 로그]\n" + log;
+        return "[재현할 가설]\n" + claim + "\n[테스트 환경]\n" + db + "\n[장애 로그]\n" + log
+                + (sources.isEmpty() ? "" : "\n[가설이 말한 클래스와 그것이 쓰는 클래스의 소스]\n" + sources);
     }
 
     private static String text(JsonNode body, String field) {
