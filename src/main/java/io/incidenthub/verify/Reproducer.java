@@ -201,7 +201,8 @@ public final class Reproducer {
                 }
             }
             for (String name : expected.exceptions()) {
-                if (literal.contains(name)) {
+                // 예외 이름만 들어간 안내 문장("~가 발생하지 않았다")은 괜찮다. 오류 출력처럼 보이는 꼴(패키지가 붙었거나 이름 뒤에 콜론)만 막는다.
+                if (Pattern.compile("(?:[a-z][\\w]*\\.)+" + Pattern.quote(name) + "|\\b" + Pattern.quote(name) + "\\s*:").matcher(literal).find()) {
                     return literal;
                 }
             }

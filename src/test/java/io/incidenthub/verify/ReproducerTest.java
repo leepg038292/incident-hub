@@ -149,7 +149,10 @@ class ReproducerTest {
         assertThat(Reproducer.printsSymptom("System.out.println(\"Error: 1213-40001: Deadlock found\");", log)).isNotNull();
         assertThat(Reproducer.printsSymptom("System.out.println(\"code \" + 1213);", log)).isNull();
         assertThat(Reproducer.printsSymptom("// Deadlock found 1213 는 주석\nSystem.out.println(\"Error: \" + e.getErrorCode());", log)).isNull();
-        assertThat(Reproducer.printsSymptom("log(\"SQLTransactionRollbackException 발생\");", log)).isNotNull();
+        assertThat(Reproducer.printsSymptom("log(\"java.sql.SQLTransactionRollbackException 발생\");", log)).isNotNull();
+        assertThat(Reproducer.printsSymptom("log(\"SQLTransactionRollbackException: 잠금\");", log)).isNotNull();
+        // 예외가 나지 않았다는 실패 메시지는 증상 위조가 아니다
+        assertThat(Reproducer.printsSymptom("throw new AssertionError(\"SQLTransactionRollbackException이 발생하지 않았다\");", log)).isNull();
     }
 
     @Test
