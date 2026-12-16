@@ -1,0 +1,3 @@
+#!/bin/sh
+# 사용: git config core.hooksPath .githooks
+python3 scripts/check_ledger.py --staged || exit 1

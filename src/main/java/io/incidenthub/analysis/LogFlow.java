@@ -145,7 +145,7 @@ final class LogFlow {
         return groups;
     }
 
-    /** 알림에 나온 대상 번호. 예: crewId=4, outboxId=16 */
+    /** 알림에 나온 대상 번호. 예: orderId=4, jobId=16 */
     private static Set<String> entities(String text) {
         Set<String> ids = new LinkedHashSet<>();
         Matcher m = ENTITY.matcher(text);
