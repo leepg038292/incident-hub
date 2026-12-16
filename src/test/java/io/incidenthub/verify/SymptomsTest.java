@@ -44,4 +44,13 @@ class SymptomsTest {
         assertThat(Symptoms.matches("Error: 1213-40001: Deadlock found", "vendorCode: 1213 Deadlock found")).isTrue();
         assertThat(Symptoms.matches("Error: 1213-40001: Deadlock found", "errorCode=1205")).isFalse();
     }
+
+    @Test
+    void 같은_오류_번호라도_다른_테이블이면_같은_증상이_아니다() {
+        String incident = "ERROR 1213 (40001): Deadlock found when trying to get lock on table `crews`";
+        assertThat(Symptoms.matches(incident, "Error: 1213-40001: Deadlock found ... table `orders`")).isFalse();
+        assertThat(Symptoms.matches(incident, "Error: 1213-40001: Deadlock found ... table `crews`")).isTrue();
+        // 장애 쪽에 테이블 이름이 없으면 번호만 비교한다
+        assertThat(Symptoms.matches("ERROR 1213: Deadlock found", "Error: 1213 Deadlock found table `orders`")).isTrue();
+    }
 }

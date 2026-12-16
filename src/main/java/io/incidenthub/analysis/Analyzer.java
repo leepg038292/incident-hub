@@ -105,7 +105,9 @@ public class Analyzer {
         var config = new Reproducer.Config(s.get("image"), s.get("prepare"), s.get("test"), s.get("db-image"),
                 s.bind("db-env", Bindable.mapOf(String.class, String.class)).orElse(Map.of()), s.get("cache-mount"),
                 s.get("timeout-seconds").isBlank() ? 600 : Integer.parseInt(s.get("timeout-seconds")),
-                s.get("memory").isBlank() ? "2g" : s.get("memory"));
+                s.get("memory").isBlank() ? "2g" : s.get("memory"),
+                s.get("extra-sources").isBlank() ? java.util.List.<String>of() : java.util.List.of(s.get("extra-sources").split(",")), s.get("hint"),
+                s.get("repeat").isBlank() ? 3 : Math.max(1, Integer.parseInt(s.get("repeat"))));
         String ref = Optional.ofNullable(git.get().get("ref")).filter(r -> !r.isBlank()).orElse("HEAD");
         var findings = new ArrayList<>(result.findings());
         var outcomes = new java.util.HashMap<Integer, Reproducer.Result>();
@@ -114,10 +116,24 @@ public class Analyzer {
             if (f.grade() != HypothesisLoop.Grade.추정 && f.grade() != HypothesisLoop.Grade.미확정) {
                 continue;
             }
-            Path source = null;
             try {
-                source = Reproducer.export(git.get().get("repo"), ref);
-                var outcome = new Reproducer(ai, new Sandbox()::run).reproduce(source, f.claim(), log(incident), config);
+                var runs = new ArrayList<Reproducer.Result>();
+                for (int n = 0; n < config.repeat(); n++) {
+                    Path source = null;
+                    try {
+                        source = Reproducer.export(git.get().get("repo"), ref);
+                        runs.add(new Reproducer(ai, new Sandbox()::run).reproduce(source, f.claim(), log(incident), config));
+                    } finally {
+                        if (source != null) {
+                            Reproducer.delete(source);
+                        }
+                    }
+                    // 재현되지 않은 회차가 나오면 합친 결과가 재현됨일 수 없으므로 더 돌리지 않는다.
+                    if (runs.getLast().verdict() != Reproducer.Verdict.재현됨) {
+                        break;
+                    }
+                }
+                var outcome = Reproducer.combine(runs);
                 log.info("재현 검증 incidentId={} 가설{} {} {}", incident.getId(), i, outcome.verdict(), outcome.reason());
                 outcomes.put(i, outcome);
             } catch (IOException | RuntimeException e) {
@@ -125,10 +141,6 @@ public class Analyzer {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return result;
-            } finally {
-                if (source != null) {
-                    Reproducer.delete(source);
-                }
             }
         }
         long reproduced = outcomes.values().stream().filter(o -> o.verdict() == Reproducer.Verdict.재현됨).count();

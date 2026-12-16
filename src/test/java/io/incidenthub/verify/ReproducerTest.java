@@ -142,4 +142,35 @@ class ReproducerTest {
         org.junit.jupiter.api.Assertions.assertTrue(Reproducer.uses(code, "Foo"));
         org.junit.jupiter.api.Assertions.assertFalse(Reproducer.uses(code, "Bar"));
     }
+
+    @Test
+    void 오류_번호나_데드락_문구를_문자열로_적은_테스트는_재현으로_인정하지_않는다() {
+        String log = "java.sql.SQLTransactionRollbackException: (conn=9) Deadlock found when trying to get lock errorCode 1213";
+        assertThat(Reproducer.printsSymptom("System.out.println(\"Error: 1213-40001: Deadlock found\");", log)).isNotNull();
+        assertThat(Reproducer.printsSymptom("System.out.println(\"code \" + 1213);", log)).isNull();
+        assertThat(Reproducer.printsSymptom("// Deadlock found 1213 는 주석\nSystem.out.println(\"Error: \" + e.getErrorCode());", log)).isNull();
+        assertThat(Reproducer.printsSymptom("log(\"SQLTransactionRollbackException 발생\");", log)).isNotNull();
+    }
+
+    @Test
+    void 같은_가설을_여러_번_돌려_모두_재현돼야_재현됨이다() {
+        var ok = new Reproducer.Result(Reproducer.Verdict.재현됨, "같은 증상");
+        var no = new Reproducer.Result(Reproducer.Verdict.재현못함, "증상이 다름");
+        var na = new Reproducer.Result(Reproducer.Verdict.확인불가, "Docker 꺼짐");
+        assertThat(Reproducer.combine(java.util.List.of(ok, ok, ok)).verdict()).isEqualTo(Reproducer.Verdict.재현됨);
+        var mixed = Reproducer.combine(java.util.List.of(ok, no));
+        assertThat(mixed.verdict()).isEqualTo(Reproducer.Verdict.재현못함);
+        assertThat(mixed.reason()).contains("2번 중 1번만");
+        assertThat(Reproducer.combine(java.util.List.of(no)).verdict()).isEqualTo(Reproducer.Verdict.재현못함);
+        assertThat(Reproducer.combine(java.util.List.of(na, na)).verdict()).isEqualTo(Reproducer.Verdict.확인불가);
+    }
+
+    @Test
+    void 서비스가_적어_준_소스는_모델_입력에_들어간다(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        java.nio.file.Files.createDirectories(dir.resolve("src/main/java/a/entity"));
+        java.nio.file.Files.writeString(dir.resolve("src/main/java/a/entity/Crew.java"), "class Crew { Long id; }");
+        java.nio.file.Files.writeString(dir.resolve("secret.txt"), "비밀");
+        String out = Reproducer.extraSources(dir, java.util.List.of("src/main/java/a/entity", "../etc", "secret.txt", "없는/경로"));
+        assertThat(out).contains("class Crew").doesNotContain("비밀");
+    }
 }

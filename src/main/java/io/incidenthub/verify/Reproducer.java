@@ -37,7 +37,13 @@ public final class Reproducer {
 
     /** 격리 환경 설정. test 명령의 {class}는 쓴 테스트의 클래스 이름으로 바뀐다. */
     public record Config(String image, String prepare, String test, String dbImage, Map<String, String> dbEnv,
-                         String cacheMount, int timeoutSeconds, String memory) {
+                         String cacheMount, int timeoutSeconds, String memory,
+                         java.util.List<String> extraSources, String hint, int repeat) {
+        public Config(String image, String prepare, String test, String dbImage, Map<String, String> dbEnv,
+                      String cacheMount, int timeoutSeconds, String memory) {
+            this(image, prepare, test, dbImage, dbEnv, cacheMount, timeoutSeconds, memory, java.util.List.of(), "", 1);
+        }
+
         Sandbox.Spec spec(String testClass) {
             return new Sandbox.Spec(image, prepare, test.replace("{class}", testClass), dbImage,
                     dbEnv == null ? Map.of() : dbEnv, cacheMount, timeoutSeconds, memory);
@@ -61,7 +67,7 @@ public final class Reproducer {
         java.util.Set<String> named = namedClasses(claim, source);
         JsonNode body;
         try {
-            body = model.ask(prompt(), input(claim, incidentLog, config, relatedSources(source, named)), SCHEMA).body();
+            body = model.ask(prompt(), input(claim, incidentLog, config, relatedSources(source, named) + extraSources(source, config.extraSources())), SCHEMA).body();
         } catch (RuntimeException e) {
             return new Result(Verdict.확인불가, "재현 테스트를 쓰지 못함: " + e.getMessage());
         }
@@ -94,6 +100,10 @@ public final class Reproducer {
                 return new Result(Verdict.재현못함, "재현 테스트가 가설이 말한 " + name + "을 부르지 않아 가설의 재현으로 인정하지 않음");
             }
         }
+        String printed = printsSymptom(content, incidentLog);
+        if (printed != null) {
+            return new Result(Verdict.재현못함, "테스트가 장애 증상을 문자열로 직접 적어 두어 재현으로 인정하지 않음: " + printed);
+        }
         String testClass = path.substring("src/test/java/".length(), path.length() - ".java".length()).replace('/', '.');
         Sandbox.Outcome outcome = runner.run(source, withLate(config.spec(testClass), path));
         if (!outcome.ran()) {
@@ -108,6 +118,83 @@ public final class Reproducer {
     }
 
     /** 주석, 문자열, import를 뺀 코드. 주석에 이름만 적어 두고 부르지 않는 테스트를 가려내려고 쓴다. */
+    private static final Pattern STRING_LITERAL = Pattern.compile("\"(?:\\\\.|[^\"\\\\\\n])*\"");
+
+    /**
+     * 테스트가 오류 번호나 데드락 문구를 문자열로 적어 출력하면 실제로 일어난 오류가 아니어도 증상이 같아 보인다.
+     * 장애의 오류 번호, "deadlock found", 장애의 예외 이름이 문자열 안에 있으면 그 문자열을 돌려준다.
+     */
+    static String printsSymptom(String content, String incidentLog) {
+        Symptoms.Signature expected = Symptoms.of(incidentLog);
+        var matcher = STRING_LITERAL.matcher(content.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("(?m)^\\s*//.*$", " "));
+        while (matcher.find()) {
+            String literal = matcher.group();
+            String lower = literal.toLowerCase();
+            if (lower.contains("deadlock found")) {
+                return literal;
+            }
+            for (String code : expected.codes()) {
+                if (!code.equals("DEADLOCK") && literal.contains(code)) {
+                    return literal;
+                }
+            }
+            for (String name : expected.exceptions()) {
+                if (literal.contains(name)) {
+                    return literal;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** 같은 가설을 여러 번 돌린 결과를 하나로 합친다. 모두 재현돼야 재현됨이다. 모델이 매번 다른 테스트를 쓰므로 한 번의 성공은 믿지 않는다. */
+    public static Result combine(java.util.List<Result> results) {
+        long ok = results.stream().filter(r -> r.verdict() == Verdict.재현됨).count();
+        long unavailable = results.stream().filter(r -> r.verdict() == Verdict.확인불가).count();
+        if (ok == results.size()) {
+            return new Result(Verdict.재현됨, results.size() + "번 모두 재현됨. " + results.getFirst().reason());
+        }
+        if (ok == 0 && unavailable == results.size()) {
+            return results.getFirst();
+        }
+        if (ok == 0) {
+            return results.stream().filter(r -> r.verdict() == Verdict.재현못함).findFirst().orElse(results.getFirst());
+        }
+        return new Result(Verdict.재현못함, results.size() + "번 중 " + ok + "번만 재현돼 일치하지 않아 인정하지 않음");
+    }
+
+    /** 서비스가 설정에 적어 둔 파일이나 폴더(src/main/java 아래 엔티티 등)의 소스. 모델이 포기하지 않고 테스트를 쓰는 데 필요한 것을 서비스가 직접 고른다. */
+    static String extraSources(Path source, java.util.List<String> paths) {
+        if (paths == null || paths.isEmpty()) {
+            return "";
+        }
+        StringBuilder out = new StringBuilder();
+        for (String raw : paths) {
+            Path root;
+            try {
+                root = source.resolve(raw.strip()).normalize();
+            } catch (java.nio.file.InvalidPathException e) {
+                continue;
+            }
+            if (raw.isBlank() || !root.startsWith(source.normalize()) || !Files.exists(root)) {
+                continue;
+            }
+            try (Stream<Path> walk = Files.walk(root)) {
+                for (Path file : walk.filter(Files::isRegularFile).filter(p -> p.toString().endsWith(".java")).sorted().toList()) {
+                    String text = Files.readString(file);
+                    String block = "[소스 " + source.relativize(file) + "]\n" + (text.length() > 6000 ? text.substring(0, 6000) : text) + "\n";
+                    if (out.length() + block.length() > 30000) {
+                        return out.toString();
+                    }
+                    out.append(block);
+                }
+            } catch (IOException e) {
+                log.warn("추가 소스를 읽지 못함 {} {}", raw, e.getMessage());
+            }
+        }
+        return out.toString();
+    }
+
     private static Sandbox.Spec withLate(Sandbox.Spec s, String path) {
         return new Sandbox.Spec(s.image(), s.prepare(), s.test(), s.dbImage(), s.dbEnv(), s.cacheMount(),
                 s.timeoutSeconds(), s.memory(), path);
@@ -243,7 +330,8 @@ public final class Reproducer {
         String db = config.dbImage() == null || config.dbImage().isBlank() ? "DB 없음"
                 : "DB 호스트 db, 환경 변수 이름 " + (config.dbEnv() == null ? "[]" : config.dbEnv().keySet());
         String log = incidentLog.length() > 4000 ? incidentLog.substring(0, 4000) : incidentLog;
-        return "[재현할 가설]\n" + claim + "\n[테스트 환경]\n" + db + "\n[장애 로그]\n" + log
+        String hint = config.hint() == null || config.hint().isBlank() ? "" : "\n[서비스가 알려 준 테스트 작성 방법]\n" + config.hint();
+        return "[재현할 가설]\n" + claim + "\n[테스트 환경]\n" + db + hint + "\n[장애 로그]\n" + log
                 + (sources.isEmpty() ? "" : "\n[가설이 말한 클래스와 그것이 쓰는 클래스의 소스]\n" + sources);
     }
 

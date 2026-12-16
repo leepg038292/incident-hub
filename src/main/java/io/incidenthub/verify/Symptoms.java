@@ -7,7 +7,7 @@ import java.util.regex.Pattern;
 
 /**
  * 장애 증상과 재현 결과가 같은지를 코드가 비교한다. 모델의 "같아 보입니다"는 쓰지 않는다.
- * 비교하는 것은 DB 벤더 오류 번호와 예외 클래스 이름뿐이다.
+ * 비교하는 것은 DB 벤더 오류 번호, 그 오류 줄에 나온 테이블 이름, 예외 클래스 이름이다.
  */
 public final class Symptoms {
 
@@ -21,7 +21,10 @@ public final class Symptoms {
             "AssertionError", "NestedServletException", "ServletException", "TransactionSystemException",
             "JpaSystemException", "DataAccessException", "PersistenceException");
 
-    public record Signature(Set<String> codes, Set<String> exceptions) {
+    private static final Pattern OBJECT = Pattern.compile("(?i)(?:table\\s+['`\"]?([\\w.]+)|`([\\w.]+)`)");
+
+    /** objects는 오류 번호나 데드락 문구가 있는 줄에 나온 테이블 이름. 같은 번호라도 다른 테이블이면 같은 증상으로 보지 않으려고 둔다. */
+    public record Signature(Set<String> codes, Set<String> exceptions, Set<String> objects) {
         public boolean empty() {
             return codes.isEmpty() && exceptions.isEmpty();
         }
@@ -31,7 +34,7 @@ public final class Symptoms {
         Set<String> codes = new LinkedHashSet<>();
         Set<String> exceptions = new LinkedHashSet<>();
         if (text == null) {
-            return new Signature(codes, exceptions);
+            return new Signature(codes, exceptions, new LinkedHashSet<>());
         }
         Matcher code = CODE.matcher(text);
         while (code.find()) {
@@ -47,7 +50,17 @@ public final class Symptoms {
                 exceptions.add(simple);
             }
         }
-        return new Signature(codes, exceptions);
+        Set<String> objects = new LinkedHashSet<>();
+        for (String line : text.split("\\R")) {
+            if (CODE.matcher(line).find() || DEADLOCK.matcher(line).find()) {
+                Matcher object = OBJECT.matcher(line);
+                while (object.find()) {
+                    String name = object.group(1) != null ? object.group(1) : object.group(2);
+                    objects.add(name.toLowerCase());
+                }
+            }
+        }
+        return new Signature(codes, exceptions, objects);
     }
 
     /**
@@ -61,7 +74,12 @@ public final class Symptoms {
             return false;
         }
         if (!expected.codes().isEmpty()) {
-            return actual.codes().containsAll(expected.codes());
+            if (!actual.codes().containsAll(expected.codes())) {
+                return false;
+            }
+            // 장애 쪽 오류 줄에 테이블 이름이 있으면 재현에서도 그 이름 중 하나가 나와야 같은 증상이다.
+            String lower = reproduced.toLowerCase();
+            return expected.objects().isEmpty() || expected.objects().stream().anyMatch(lower::contains);
         }
         return expected.exceptions().stream().anyMatch(actual.exceptions()::contains);
     }
