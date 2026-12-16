@@ -32,10 +32,22 @@ class ReproTrial {
                 "/root/.gradle", 900, "3g");
         Path source = Reproducer.export(env.get("REPRO_REPO"), env.getOrDefault("REPRO_REF", "HEAD"));
         String report;
+        java.util.Set<Path> before = new java.util.HashSet<>();
+        try (var walk = Files.walk(source.resolve("src/test"))) {
+            walk.forEach(before::add);
+        } catch (java.io.IOException e) {
+            // src/test가 없는 저장소
+        }
         try {
             var result = new Reproducer(model, new Sandbox()::run).reproduce(source,
                     Files.readString(Path.of(env.get("REPRO_CLAIM"))), Files.readString(Path.of(env.get("REPRO_LOG"))), config);
             report = result.verdict() + " | " + result.reason();
+            // 모델이 쓴 테스트를 사람이 읽을 수 있게 결과 옆에 남긴다.
+            try (var walk = Files.walk(source.resolve("src/test"))) {
+                for (Path file : walk.filter(Files::isRegularFile).filter(f -> !before.contains(f)).toList()) {
+                    Files.copy(file, Path.of(env.get("REPRO_OUT") + "." + file.getFileName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
         } finally {
             Reproducer.delete(source);
         }
