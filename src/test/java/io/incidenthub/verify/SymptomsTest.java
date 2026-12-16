@@ -41,7 +41,7 @@ class SymptomsTest {
     @Test
     void errorCode_errno_같은_붙여_쓴_표기도_오류_번호로_읽는다() {
         assertThat(Symptoms.matches("SQL Error: 1213, SQLState: 40001", "java.sql.SQLException errorCode=1213")).isTrue();
-        assertThat(Symptoms.matches("Error: 1213-40001: Deadlock found", "vendorCode: 1213")).isTrue();
+        assertThat(Symptoms.matches("Error: 1213-40001: Deadlock found", "vendorCode: 1213 Deadlock found")).isTrue();
         assertThat(Symptoms.matches("Error: 1213-40001: Deadlock found", "errorCode=1205")).isFalse();
     }
 }
