@@ -25,6 +25,12 @@ for rnd in ("round1", "round2"):
             a["등급:" + t] += 1
     for ver, c in agg.items():
         print(" ", ver, dict(c))
+        # "틀린 확정 0건"만 보면 확정을 안 낼수록 좋아 보인다. 확정을 낸 비율과 그중 맞은 비율을 같이 본다.
+        n = c["n"]
+        gave = sum(1 for gid, k in key.items() if k["ver"] == ver and "확정" in k["tiers"])
+        wrong = c["wrong_confirmed"]
+        print(f"    확정 적용률 {gave}/{n} ({gave / n:.0%}), 그중 틀린 확정 답안 {wrong}"
+              + (f" → 확정 정확도 {(gave - wrong) / gave:.0%}" if gave else " → 확정이 없어 정확도를 낼 수 없음"))
     # 사람이 다시 볼 대상: 확정이 하나라도 있는 답안, 맞는 원인을 반박한 답안
     review = [gid for gid, k in key.items() if "확정" in k["tiers"] or grade[gid]["correct_refuted"] > 0]
     print("  사람이 다시 볼 답안:", len(review), sorted(review))
