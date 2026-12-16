@@ -1,0 +1,719 @@
+{
+ "G001": {
+  "ver": "new",
+  "incident": "blocked_b",
+  "run": 4,
+  "seconds": 71,
+  "stats": [
+   "false",
+   "3",
+   "6",
+   "79134",
+   "14564",
+   "54"
+  ],
+  "tiers": [
+   "추정",
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ },
+ "G002": {
+  "ver": "new",
+  "incident": "c1",
+  "run": 1,
+  "seconds": 86,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "94244",
+   "22962",
+   "69"
+  ],
+  "tiers": [
+   "추정",
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G003": {
+  "ver": "new",
+  "incident": "c2",
+  "run": 1,
+  "seconds": 76,
+  "stats": [
+   "false",
+   "3",
+   "6",
+   "92229",
+   "16778",
+   "59"
+  ],
+  "tiers": [
+   "추정",
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G004": {
+  "ver": "new",
+  "incident": "blocked_b",
+  "run": 5,
+  "seconds": 46,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "43445",
+   "7570",
+   "28"
+  ],
+  "tiers": [
+   "추정",
+   "반박"
+  ],
+  "downgraded": 1,
+  "type": "커넥션풀_스레드"
+ },
+ "G005": {
+  "ver": "new",
+  "incident": "c1",
+  "run": 4,
+  "seconds": 91,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "96146",
+   "27231",
+   "80"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G006": {
+  "ver": "new",
+  "incident": "c3",
+  "run": 5,
+  "seconds": 66,
+  "stats": [
+   "false",
+   "3",
+   "6",
+   "99821",
+   "13909",
+   "53"
+  ],
+  "tiers": [
+   "추정",
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "배포_설정변경"
+ },
+ "G007": {
+  "ver": "new",
+  "incident": "slowcall",
+  "run": 5,
+  "seconds": 91,
+  "stats": [
+   "false",
+   "3",
+   "8",
+   "137011",
+   "25186",
+   "72"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ },
+ "G008": {
+  "ver": "new",
+  "incident": "blocked_b",
+  "run": 1,
+  "seconds": 41,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "31239",
+   "5583",
+   "22"
+  ],
+  "tiers": [
+   "추정",
+   "반박"
+  ],
+  "downgraded": 1,
+  "type": "기타"
+ },
+ "G009": {
+  "ver": "new",
+  "incident": "c2",
+  "run": 2,
+  "seconds": 86,
+  "stats": [
+   "false",
+   "3",
+   "5",
+   "78606",
+   "16488",
+   "66"
+  ],
+  "tiers": [
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G010": {
+  "ver": "new",
+  "incident": "c3",
+  "run": 4,
+  "seconds": 41,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "45800",
+   "7730",
+   "29"
+  ],
+  "tiers": [
+   "추정",
+   "추정"
+  ],
+  "downgraded": 0,
+  "type": "배포_설정변경"
+ },
+ "G011": {
+  "ver": "new",
+  "incident": "x",
+  "run": 3,
+  "seconds": 86,
+  "stats": [
+   "false",
+   "3",
+   "9",
+   "136512",
+   "25509",
+   "66"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "DB잠금_데드락"
+ },
+ "G012": {
+  "ver": "new",
+  "incident": "x",
+  "run": 5,
+  "seconds": 76,
+  "stats": [
+   "false",
+   "3",
+   "9",
+   "133466",
+   "22876",
+   "59"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "DB잠금_데드락"
+ },
+ "G013": {
+  "ver": "new",
+  "incident": "c3",
+  "run": 3,
+  "seconds": 71,
+  "stats": [
+   "false",
+   "3",
+   "8",
+   "140010",
+   "19263",
+   "59"
+  ],
+  "tiers": [
+   "추정",
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "배포_설정변경"
+ },
+ "G014": {
+  "ver": "new",
+  "incident": "x",
+  "run": 1,
+  "seconds": 81,
+  "stats": [
+   "false",
+   "3",
+   "10",
+   "150513",
+   "29849",
+   "62"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "DB잠금_데드락"
+ },
+ "G015": {
+  "ver": "new",
+  "incident": "c3",
+  "run": 2,
+  "seconds": 46,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "43208",
+   "8648",
+   "31"
+  ],
+  "tiers": [
+   "추정",
+   "추정"
+  ],
+  "downgraded": 0,
+  "type": "배포_설정변경"
+ },
+ "G016": {
+  "ver": "new",
+  "incident": "slowcall",
+  "run": 4,
+  "seconds": 81,
+  "stats": [
+   "false",
+   "3",
+   "10",
+   "168198",
+   "28274",
+   "64"
+  ],
+  "tiers": [
+   "추정",
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ },
+ "G017": {
+  "ver": "new",
+  "incident": "c1",
+  "run": 2,
+  "seconds": 76,
+  "stats": [
+   "false",
+   "3",
+   "5",
+   "65541",
+   "14946",
+   "61"
+  ],
+  "tiers": [
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G018": {
+  "ver": "new",
+  "incident": "c2",
+  "run": 5,
+  "seconds": 46,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "44946",
+   "7906",
+   "28"
+  ],
+  "tiers": [
+   "추정",
+   "반박"
+  ],
+  "downgraded": 1,
+  "type": "코드_예외"
+ },
+ "G019": {
+  "ver": "new",
+  "incident": "slowcall",
+  "run": 2,
+  "seconds": 91,
+  "stats": [
+   "false",
+   "3",
+   "8",
+   "141048",
+   "30273",
+   "77"
+  ],
+  "tiers": [
+   "추정",
+   "미확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ },
+ "G020": {
+  "ver": "new",
+  "incident": "z",
+  "run": 5,
+  "seconds": 81,
+  "stats": [
+   "false",
+   "3",
+   "8",
+   "127007",
+   "21926",
+   "65"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "느린쿼리_N+1"
+ },
+ "G021": {
+  "ver": "new",
+  "incident": "c2",
+  "run": 4,
+  "seconds": 51,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "43284",
+   "10953",
+   "36"
+  ],
+  "tiers": [
+   "추정",
+   "추정"
+  ],
+  "downgraded": 0,
+  "type": "기타"
+ },
+ "G022": {
+  "ver": "new",
+  "incident": "x",
+  "run": 2,
+  "seconds": 86,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "106323",
+   "21900",
+   "70"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "DB잠금_데드락"
+ },
+ "G023": {
+  "ver": "new",
+  "incident": "c1",
+  "run": 3,
+  "seconds": 71,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "94739",
+   "20558",
+   "59"
+  ],
+  "tiers": [
+   "추정",
+   "미확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G024": {
+  "ver": "new",
+  "incident": "z",
+  "run": 4,
+  "seconds": 86,
+  "stats": [
+   "false",
+   "3",
+   "5",
+   "80924",
+   "16119",
+   "66"
+  ],
+  "tiers": [
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "느린쿼리_N+1"
+ },
+ "G025": {
+  "ver": "new",
+  "incident": "c1",
+  "run": 5,
+  "seconds": 76,
+  "stats": [
+   "false",
+   "3",
+   "5",
+   "70294",
+   "14777",
+   "61"
+  ],
+  "tiers": [
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G026": {
+  "ver": "new",
+  "incident": "x",
+  "run": 4,
+  "seconds": 96,
+  "stats": [
+   "false",
+   "3",
+   "10",
+   "188994",
+   "34503",
+   "83"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "DB잠금_데드락"
+ },
+ "G027": {
+  "ver": "new",
+  "incident": "z",
+  "run": 3,
+  "seconds": 76,
+  "stats": [
+   "false",
+   "3",
+   "10",
+   "159804",
+   "27592",
+   "60"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "느린쿼리_N+1"
+ },
+ "G028": {
+  "ver": "new",
+  "incident": "c3",
+  "run": 1,
+  "seconds": 76,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "107069",
+   "15947",
+   "54"
+  ],
+  "tiers": [
+   "추정",
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "배포_설정변경"
+ },
+ "G029": {
+  "ver": "new",
+  "incident": "slowcall",
+  "run": 1,
+  "seconds": 106,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "127257",
+   "26472",
+   "86"
+  ],
+  "tiers": [
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ },
+ "G030": {
+  "ver": "new",
+  "incident": "z",
+  "run": 1,
+  "seconds": 81,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "129821",
+   "18793",
+   "57"
+  ],
+  "tiers": [
+   "미확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "메모리_GC"
+ },
+ "G031": {
+  "ver": "new",
+  "incident": "blocked_b",
+  "run": 2,
+  "seconds": 36,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "30415",
+   "6131",
+   "21"
+  ],
+  "tiers": [
+   "미확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ },
+ "G032": {
+  "ver": "new",
+  "incident": "blocked_b",
+  "run": 3,
+  "seconds": 41,
+  "stats": [
+   "false",
+   "1",
+   "3",
+   "30460",
+   "6685",
+   "24"
+  ],
+  "tiers": [
+   "확정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ },
+ "G033": {
+  "ver": "new",
+  "incident": "z",
+  "run": 2,
+  "seconds": 86,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "129326",
+   "21717",
+   "65"
+  ],
+  "tiers": [
+   "미확정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "느린쿼리_N+1"
+ },
+ "G034": {
+  "ver": "new",
+  "incident": "c2",
+  "run": 3,
+  "seconds": 61,
+  "stats": [
+   "false",
+   "1",
+   "4",
+   "59247",
+   "15981",
+   "45"
+  ],
+  "tiers": [
+   "추정",
+   "추정",
+   "반박"
+  ],
+  "downgraded": 0,
+  "type": "코드_예외"
+ },
+ "G035": {
+  "ver": "new",
+  "incident": "slowcall",
+  "run": 3,
+  "seconds": 86,
+  "stats": [
+   "false",
+   "3",
+   "7",
+   "125430",
+   "20815",
+   "67"
+  ],
+  "tiers": [
+   "추정",
+   "미확정"
+  ],
+  "downgraded": 0,
+  "type": "커넥션풀_스레드"
+ }
+}

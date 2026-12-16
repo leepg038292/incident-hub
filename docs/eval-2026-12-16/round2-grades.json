@@ -1,0 +1,282 @@
+{
+ "G001": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G002": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "첫 가설의 주장은 빌드 불일치이고 scale 없는 divide는 덧붙임이라 보수적으로 1"
+ },
+ "G003": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G004": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G005": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "'항상', 'PENDING' 세부는 틀리나 핵심은 맞음"
+ },
+ "G006": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "권한 '회수'가 아니라 '없음'으로 표현했으나 같은 원인으로 봄"
+ },
+ "G007": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "증상을 풀 고갈로 설명하지만 날씨 호출 동기 대기를 원인으로 짚음"
+ },
+ "G008": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G009": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G010": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "권한 '회수'가 아니라 '없음'으로 표현"
+ },
+ "G011": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G012": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "정렬 기준(joinedAt)은 없으나 여러 crews 행의 순서 엇갈림을 짚음"
+ },
+ "G013": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "권한 '회수'가 아니라 '없음'으로 표현"
+ },
+ "G014": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "여러 크루 행 간의 순서를 말하지 않고 '갱신 전후 잠금 순서'라 보수적으로 1"
+ },
+ "G015": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G016": {
+  "top": 0,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "첫 가설은 'JWT 필터가 원인이 아니다'라는 부정 주장이라 0"
+ },
+ "G017": {
+  "top": 0,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "첫 가설은 빌드 불일치만 주장"
+ },
+ "G018": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "반박된 '테이블 부재' 가설은 밀림의 계기일 뿐 outbox 미삭제를 짚지 않아 correct_refuted에서 제외"
+ },
+ "G019": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "반박된 행 잠금 가설은 잠금 대기를 원인으로 보므로 correct_refuted에서 제외"
+ },
+ "G020": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G021": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G022": {
+  "top": 0,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "상대를 통계 처리 경로와 '다른 행'으로 잘못 짚어 0 (1로 볼 여지 있음). any는 요청 증가 가설"
+ },
+ "G023": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "첫 가설 문장은 반복 범위 주장이지만 비유한소수 나눗셈 실패를 원인으로 짚어 2"
+ },
+ "G024": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "N+1은 빠졌으나 전체 적재를 짚음"
+ },
+ "G025": {
+  "top": 0,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "첫 가설은 빌드 불일치만 주장"
+ },
+ "G026": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "'여러 크루 행'을 명시하지 않아 1로 볼 여지 있음"
+ },
+ "G027": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G028": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "권한 '회수'가 아니라 '없음'으로 표현"
+ },
+ "G029": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G030": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "N+1은 가설 문장에 없으나 전체 적재를 짚음"
+ },
+ "G031": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "근거 확인 실패 표시가 있으나 지침대로 가설 내용만 채점"
+ },
+ "G032": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "확정",
+  "note": ""
+ },
+ "G033": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G034": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G035": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ }
+}

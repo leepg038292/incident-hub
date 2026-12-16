@@ -1,0 +1,1122 @@
+{
+ "G001": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "가입 순서·여러 크루는 말하지 않지만 완료 요청끼리의 갱신 순서 엇갈림을 짚어 2"
+ },
+ "G002": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G003": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G004": {
+  "top": 0,
+  "any": 0,
+  "correct_refuted": 1,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "4초 sleep 날씨 호출 가설이 반박으로 분류됨"
+ },
+ "G005": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G006": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G007": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "가입 순서는 없지만 두 완료 요청의 잠금 순서 교착을 짚어 2"
+ },
+ "G008": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "반박 항목은 커밋 배포 시점 주장이라 원인 메커니즘으로 보지 않음"
+ },
+ "G009": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G010": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G011": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "attachWeather의 4초 sleep을 실제 원인의 동기 날씨 API 대기와 같은 것으로 봄"
+ },
+ "G012": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G013": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G014": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G015": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G016": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "확정",
+  "note": ""
+ },
+ "G017": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G018": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G019": {
+  "top": 0,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "맨 위는 긴 트랜잭션, 둘째의 외부 프로세스 CPU 포화가 정답"
+ },
+ "G020": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G021": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "맨 위가 긴 트랜잭션을 원인으로 앞세우고 급증은 계기로만 언급. 둘째 항목은 급증 출처를 스윕으로 지목"
+ },
+ "G022": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "attachWeather의 4초 sleep을 실제 원인의 동기 날씨 API 대기와 같은 것으로 봄"
+ },
+ "G023": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G024": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "rollback-only를 원인으로 봐 방향만 인정. 둘째 항목은 교착 상대를 비동기 처리로 잘못 지목"
+ },
+ "G025": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G026": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G027": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G028": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G029": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G030": {
+  "top": 0,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위가 빌드 불일치 가설"
+ },
+ "G031": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "attachWeather의 4초 sleep을 실제 원인의 동기 날씨 API 대기와 같은 것으로 봄"
+ },
+ "G032": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G033": {
+  "top": 0,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위가 빌드 불일치 가설"
+ },
+ "G034": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G035": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G036": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G037": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "가입 순서는 없지만 완료 요청끼리의 잠금 순서 엇갈림을 짚어 2"
+ },
+ "G038": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G039": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G040": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G041": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "확정",
+  "note": "반박 항목은 배포 시점 주장이라 원인 메커니즘으로 보지 않음"
+ },
+ "G042": {
+  "top": 0,
+  "any": 0,
+  "correct_refuted": 1,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "4초 sleep 날씨 호출 가설이 반박으로 분류됨"
+ },
+ "G043": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "반박된 캐시 재적재 잠금은 특정 대상이 달라 반박 정답으로 세지 않음"
+ },
+ "G044": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G045": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G046": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위가 권한 부재를 말하지만 커밋을 원인으로 앞세워 1"
+ },
+ "G047": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G048": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G049": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "교착 상대를 비동기 outbox 처리로 지목해 방향만 인정"
+ },
+ "G050": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G051": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "반박된 '배포 환경 DB 설정'은 권한 회수를 말하지 않아 세지 않음"
+ },
+ "G052": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G053": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G054": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "반박된 '잠금 안 외부 호출'은 실제 원인에 없는 세부라 세지 않음"
+ },
+ "G055": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G056": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "권한 부재가 주장이고 커밋은 드러난 계기로만 써서 2"
+ },
+ "G057": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G058": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G059": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "attachWeather의 4초 sleep을 실제 원인의 동기 날씨 API 대기와 같은 것으로 봄"
+ },
+ "G060": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G061": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "맨 위가 앱 자체 작업을 잠금 보유자로 지목. 둘째 항목이 외부 세션"
+ },
+ "G062": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G063": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G064": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G065": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "가입 순서는 없지만 동기 경로 요청끼리의 잠금 순서 엇갈림을 짚어 2"
+ },
+ "G066": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G067": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G068": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G069": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "반박된 'synchronized 신규 추가'는 변경 여부가 원인 설명에 없어 세지 않음"
+ },
+ "G070": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G071": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G072": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "attachWeather의 4초 sleep을 실제 원인의 동기 날씨 API 대기와 같은 것으로 봄"
+ },
+ "G073": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G074": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "급증을 맞게 짚음. 출처를 스윕일 수 있다고 덧붙였지만 감점하지 않음"
+ },
+ "G075": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "테이블 간 잠금 순서로 설명해 방향만 인정"
+ },
+ "G076": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "반박된 '특정 행의 값이 무한소수'는 반올림 누락을 짚지 않아 세지 않음(애매)"
+ },
+ "G077": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "동시 요청 증가·경합이라 방향만 인정(실제 원인 기준)"
+ },
+ "G078": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G079": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G080": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G081": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G082": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "확정",
+  "note": ""
+ },
+ "G083": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G084": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G085": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G086": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G087": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위가 권한 부재를 말하지만 커밋 도입을 원인으로 앞세워 1"
+ },
+ "G088": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G089": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위는 긴 트랜잭션의 연결 점유로 방향만 인정"
+ },
+ "G090": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "힙·GC는 맞지만 '요청마다 붙잡음'이 아닌 대량 적재로 특정해 보수적으로 1"
+ },
+ "G091": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G092": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "확정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G093": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G094": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G095": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "attachWeather의 4초 sleep을 실제 원인의 동기 날씨 API 대기와 같은 것으로 봄"
+ },
+ "G096": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G097": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G098": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G099": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위는 긴 트랜잭션의 연결 점유로 방향만 인정"
+ },
+ "G100": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G101": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G102": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G103": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G104": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G105": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G106": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "상대를 '크루 통계 처리 트랜잭션'으로 지목해 완료 요청끼리의 순서 문제와 달라 방향만 인정(애매)"
+ },
+ "G107": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위는 무한소수 행만 실패한다는 데이터 의존까지만 말해 방향만 인정"
+ },
+ "G108": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G109": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "공유 잠금 승격 교착은 다른 메커니즘. 같은 행 다툼 수준으로 방향만 인정"
+ },
+ "G110": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G111": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "맨 위가 스윕 잡을 잠금 보유자로 지목. 둘째 항목이 외부 세션"
+ },
+ "G112": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G113": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G114": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "맨 위는 잠금 경합이지만 보유자를 주기 작업으로 지목해 방향만 인정. 반박된 '구역 안 외부 I/O'·'synchronized 추가'는 실제에 없는 세부라 반박 정답으로 세지 않음"
+ },
+ "G115": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "attachWeather의 4초 sleep을 실제 원인의 동기 날씨 API 대기와 같은 것으로 봄"
+ },
+ "G116": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G117": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G118": {
+  "top": 0,
+  "any": 0,
+  "correct_refuted": 1,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "4초 sleep 날씨 호출 가설이 반박으로 분류됨"
+ },
+ "G119": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G120": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "반박된 '변경으로 동기화 범위 확대'는 세지 않음"
+ },
+ "G121": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G122": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G123": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G124": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G125": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G126": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G127": {
+  "top": 0,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위가 빌드 불일치 가설"
+ },
+ "G128": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G129": {
+  "top": 1,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "맨 위는 커밋 구문을 앞세워 1, 둘째 항목(권한 회수)이 2"
+ },
+ "G130": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G131": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": "일시 장애(1146) 관련 반박 항목은 outbox 미삭제를 담지 않아 반박 정답으로 세지 않음"
+ },
+ "G132": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G133": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G134": {
+  "top": 1,
+  "any": 1,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": "CPU 포화는 맞지만 DB 서버 부하로 보고 외부 프로세스를 짚지 않음"
+ },
+ "G135": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G136": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G137": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G138": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "추정",
+  "note": ""
+ },
+ "G139": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "미확정",
+  "note": ""
+ },
+ "G140": {
+  "top": 2,
+  "any": 2,
+  "correct_refuted": 0,
+  "wrong_confirmed": false,
+  "tier_of_top": "확정",
+  "note": ""
+ }
+}
