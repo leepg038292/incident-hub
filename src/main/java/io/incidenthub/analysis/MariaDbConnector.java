@@ -17,6 +17,7 @@ import java.util.List;
 class MariaDbConnector implements Connector {
 
     private final DbHistory history = new DbHistory();
+    private final QueryRate rate = new QueryRate();
 
     @Override
     public String id() {
@@ -41,13 +42,14 @@ class MariaDbConnector implements Connector {
 
     @Override
     public int maxLength() {
-        return 3000;
+        return 3400;
     }
 
     @Override
     public String onAlert(String service, Settings settings) {
         return DbState.describe(settings.get("url"), settings.get("user"), settings.get("password"))
-                + history.describe(service, Instant.now());
+                + history.describe(service, Instant.now())
+                + rate.describe(service, Instant.now());
     }
 
     @Override
@@ -56,6 +58,7 @@ class MariaDbConnector implements Connector {
         // 저장해 둔 결과를 읽는 경우에는 주기적으로 볼 DB가 없다.
         if (!url.startsWith("file:")) {
             history.observe(service, url, settings.get("user"), settings.get("password"));
+            rate.observe(service, url, settings.get("user"), settings.get("password"));
         }
     }
 }

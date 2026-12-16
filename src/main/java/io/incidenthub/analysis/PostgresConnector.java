@@ -38,7 +38,7 @@ class PostgresConnector extends Probe {
         return "PostgreSQL 상태";
     }
 
-    private static final List<Sql.Query> QUERIES = List.of(
+    static final List<Sql.Query> QUERIES = List.of(
             new Sql.Query("접속 상태별 수", """
                     select coalesce(state, 'background') state, count(*) from pg_stat_activity group by 1 order by 2 desc"""),
             new Sql.Query("접속 한도", """
@@ -49,6 +49,9 @@ class PostgresConnector extends Probe {
                     select pid, extract(epoch from now() - query_start)::int seconds, state, query from pg_stat_activity where state <> 'idle' and pid <> pg_backend_pid() and query_start < now() - interval '5 seconds' order by query_start limit 5"""),
             new Sql.Query("평균이 느린 쿼리(누적, pg_stat_statements 확장 필요)", """
                     select calls, round(mean_exec_time) avg_ms, query from pg_stat_statements order by mean_exec_time desc limit 5"""),
+            // 같은 SELECT 하나가 압도적으로 많으면 반복 조회(N+1)를 의심할 근거가 된다. 누적이라 통계를 비운 뒤 전체 값이다.
+            new Sql.Query("가장 많이 실행된 쿼리(누적, pg_stat_statements 확장 필요)", """
+                    select calls, round(mean_exec_time) avg_ms, query from pg_stat_statements order by calls desc limit 5"""),
             new Sql.Query("데드락 누적", """
                     select datname, deadlocks from pg_stat_database where deadlocks > 0"""));
 

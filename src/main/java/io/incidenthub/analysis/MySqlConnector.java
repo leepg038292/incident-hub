@@ -38,7 +38,7 @@ class MySqlConnector extends Probe {
         return "MySQL 상태";
     }
 
-    private static final List<Sql.Query> QUERIES = List.of(
+    static final List<Sql.Query> QUERIES = List.of(
             new Sql.Query("접속 수와 한도", """
                     select (select count(*) from information_schema.processlist) connections, @@max_connections max_connections"""),
             new Sql.Query("잠금을 기다리는 트랜잭션", """
@@ -46,7 +46,10 @@ class MySqlConnector extends Probe {
             new Sql.Query("5초 넘게 도는 쿼리", """
                     select id, time seconds, state, info query from information_schema.processlist where command = 'Query' and time >= 5 order by time desc limit 5"""),
             new Sql.Query("평균이 느린 쿼리(누적)", """
-                    select count_star calls, round(avg_timer_wait / 1000000000) avg_ms, digest_text query from performance_schema.events_statements_summary_by_digest where schema_name not in ('performance_schema', 'information_schema', 'mysql', 'sys') order by avg_timer_wait desc limit 5"""));
+                    select count_star calls, round(avg_timer_wait / 1000000000) avg_ms, digest_text query from performance_schema.events_statements_summary_by_digest where schema_name not in ('performance_schema', 'information_schema', 'mysql', 'sys') order by avg_timer_wait desc limit 5"""),
+            // 같은 SELECT 하나가 압도적으로 많으면 반복 조회(N+1)를 의심할 근거가 된다. 누적이라 서버를 켠 뒤 전체 값이다.
+            new Sql.Query("가장 많이 실행된 쿼리(누적)", """
+                    select count_star calls, round(avg_timer_wait / 1000000000) avg_ms, digest_text query from performance_schema.events_statements_summary_by_digest where schema_name not in ('performance_schema', 'information_schema', 'mysql', 'sys') order by count_star desc limit 5"""));
 
     @Override
     String read(Settings settings) throws SQLException {
